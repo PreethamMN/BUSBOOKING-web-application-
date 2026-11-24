@@ -48,6 +48,9 @@ public class Trip {
     @Column(name = "status", nullable = false)
     private TripStatus status = TripStatus.SCHEDULED;
 
+    @Column(name = "delay_notified", nullable = false)
+    private boolean delayNotified = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -111,6 +114,14 @@ public class Trip {
 
     public boolean isDeparted() {
         return this.status == TripStatus.DEPARTED;
+    }
+
+    public boolean isDelayNotified() {
+        return delayNotified;
+    }
+
+    public void setDelayNotified(boolean delayNotified) {
+        this.delayNotified = delayNotified;
     }
 
     public Long getId() {

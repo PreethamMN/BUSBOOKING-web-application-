@@ -26,9 +26,9 @@ public class GlobalExceptionHandler {
         return "error/404";
     }
 
-    @ExceptionHandler(AccessDeniedToResourceException.class)
+    @ExceptionHandler({AccessDeniedToResourceException.class, org.springframework.security.access.AccessDeniedException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
-    public String handleAccessDenied(AccessDeniedToResourceException ex, Model model) {
+    public String handleAccessDenied(Exception ex, Model model) {
         log.warn("Access denied: {}", ex.getMessage());
         model.addAttribute("status", HttpStatus.FORBIDDEN.value());
         model.addAttribute("error", "Access Denied");

@@ -63,7 +63,8 @@ public class SecurityConfig {
                     "/api/trips/**",
                     "/search",
                     "/search/**",
-                    "/trips/**"
+                    "/trips/**",
+                    "/api/tracking/trips/**"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasAnyRole("SUPER_ADMIN", "TRANSPORT_ADMIN")
                 .requestMatchers("/driver/**", "/api/driver/**").hasRole("DRIVER")

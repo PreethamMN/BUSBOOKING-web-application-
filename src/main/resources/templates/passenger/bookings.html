@@ -81,6 +81,9 @@
                                 </div>
                             </div>
                             <div class="col-md-3 text-md-end mt-3 mt-md-0">
+                                <a th:href="@{/passenger/bookings/{ref}/track(ref=${b.reference})}" class="btn btn-outline-info btn-sm me-1">
+                                    <i class="bi bi-geo-alt-fill me-1"></i> Track
+                                </a>
                                 <a th:href="@{/passenger/bookings/{ref}/ticket(ref=${b.reference})}" class="btn btn-outline-primary btn-sm me-1">
                                     <i class="bi bi-ticket-perforated me-1"></i> Ticket
                                 </a>

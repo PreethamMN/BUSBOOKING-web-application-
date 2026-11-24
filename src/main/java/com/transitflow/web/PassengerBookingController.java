@@ -9,6 +9,7 @@ import com.transitflow.domain.model.Passenger;
 import com.transitflow.domain.model.Payment;
 import com.transitflow.domain.model.Ticket;
 import com.transitflow.dto.PaymentForm;
+import com.transitflow.dto.tracking.TripTrackingDto;
 import com.transitflow.exception.ConflictException;
 import com.transitflow.exception.HoldExpiredException;
 import com.transitflow.exception.PastJourneyDateException;
@@ -24,6 +25,7 @@ import com.transitflow.service.fare.FareService;
 import com.transitflow.service.pdf.PaymentReceiptPdfBuilder;
 import com.transitflow.service.pdf.TicketPdfBuilder;
 import com.transitflow.service.payment.PaymentResult;
+import com.transitflow.service.tracking.TrackingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -55,6 +57,7 @@ public class PassengerBookingController {
     private final com.transitflow.service.cancellation.CancellationService cancellationService;
     private final CurrentUserService currentUserService;
     private final PassengerRepository passengerRepository;
+    private final TrackingService trackingService;
     private final Clock clock;
 
     public PassengerBookingController(SeatService seatService,
@@ -63,6 +66,7 @@ public class PassengerBookingController {
                                       com.transitflow.service.cancellation.CancellationService cancellationService,
                                       CurrentUserService currentUserService,
                                       PassengerRepository passengerRepository,
+                                      TrackingService trackingService,
                                       Clock clock) {
         this.seatService = seatService;
         this.bookingService = bookingService;
@@ -70,6 +74,7 @@ public class PassengerBookingController {
         this.cancellationService = cancellationService;
         this.currentUserService = currentUserService;
         this.passengerRepository = passengerRepository;
+        this.trackingService = trackingService;
         this.clock = clock;
     }
 
@@ -293,5 +298,17 @@ public class PassengerBookingController {
         model.addAttribute("cancelledBookings", cancelledBookings);
         model.addAttribute("allBookings", bookings);
         return "passenger/bookings";
+    }
+
+    @GetMapping("/{reference}/track")
+    public String trackBus(@PathVariable("reference") String reference, Model model) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+
+        TripTrackingDto tracking = trackingService.getTripTracking(booking.getTrip().getId());
+
+        model.addAttribute("booking", booking);
+        model.addAttribute("tracking", tracking);
+        return "passenger/track";
     }
 }

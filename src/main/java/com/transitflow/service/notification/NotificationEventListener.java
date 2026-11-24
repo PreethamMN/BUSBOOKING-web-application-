@@ -9,6 +9,7 @@ import com.transitflow.event.BookingConfirmedEvent;
 import com.transitflow.event.DriverAssignedEvent;
 import com.transitflow.event.PaymentFailedEvent;
 import com.transitflow.event.RefundProcessedEvent;
+import com.transitflow.event.TripDelayedEvent;
 import com.transitflow.event.TripStatusChangedEvent;
 import com.transitflow.repository.BookingRepository;
 import org.slf4j.Logger;
@@ -108,6 +109,24 @@ public class NotificationEventListener {
                 } catch (Exception ex) {
                     log.warn("Failed to notify passenger for trip {}: {}", event.tripId(), ex.getMessage());
                 }
+            }
+        }
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onTripDelayed(TripDelayedEvent event) {
+        log.info("Processing TripDelayedEvent for trip {}: {} mins delayed", event.tripId(), event.delayMinutes());
+        List<Booking> confirmedBookings = bookingRepository.findByTripIdAndStatus(event.tripId(), BookingStatus.CONFIRMED);
+        String title = "Trip Delay Alert: " + event.routeCode();
+        String msg = "Your bus on route " + event.routeName() + " is running approximately "
+                + event.delayMinutes() + " minutes delayed. Updated estimated arrival: "
+                + (event.newEstimatedArrival() != null ? event.newEstimatedArrival().toString() : "TBD") + ".";
+
+        for (Booking booking : confirmedBookings) {
+            try {
+                notificationService.sendNotification(booking.getPassenger().getId(), title, msg, NotificationType.TRIP_DELAYED);
+            } catch (Exception ex) {
+                log.warn("Failed to notify passenger for trip {}: {}", event.tripId(), ex.getMessage());
             }
         }
     }

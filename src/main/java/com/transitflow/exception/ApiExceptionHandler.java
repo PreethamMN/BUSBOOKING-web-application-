@@ -62,6 +62,24 @@ public class ApiExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ProblemDetail handleSpringSecurityAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        log.warn("API Access Denied: {}", ex.getMessage());
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        pd.setTitle("Forbidden");
+        pd.setType(URI.create("https://transitflow.dev/errors/forbidden"));
+        return pd;
+    }
+
+    @ExceptionHandler({org.springframework.web.bind.MethodArgumentNotValidException.class, IllegalArgumentException.class})
+    public ProblemDetail handleValidationAndIllegalArgument(Exception ex) {
+        log.warn("API Validation Error: {}", ex.getMessage());
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        pd.setTitle("Validation Failed");
+        pd.setType(URI.create("https://transitflow.dev/errors/bad-request"));
+        return pd;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception ex) {
         log.error("API Unhandled Error: ", ex);

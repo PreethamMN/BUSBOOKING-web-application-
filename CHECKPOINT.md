@@ -20,14 +20,14 @@
 | 6 | Cancellation, refunds, dashboard (**MVP**) | ✅ Done | CP-7 | `v1.0` | 2026-11-24 |
 | 7 | PDF, notifications, feedback, complaints | ✅ Done | CP-8 | `phase-7` | 2026-11-24 |
 | 8 | Reports, audit log, optional Razorpay | ✅ Done | CP-9 | `v2.0` | 2026-11-24 |
-| 9 | Simulated tracking, ETA, delays | ⬜ Not started | — | `phase-9` | — |
+| 9 | Simulated tracking, ETA, delays | ✅ Done | CP-10 | `phase-9` | 2026-11-24 |
 | 10 | Hardening, docs, diagrams, submission | ⬜ Not started | — | `v3.0` | — |
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 9
-**Build status:** PASS (`./mvnw test` green, 171 tests run, 0 failures)
-**Next step:** Run Phase 9 prompt from `PHASE_PROMPTS.md` (Simulated tracking, ETA, delay alerts).
+**Current phase:** Phase 10
+**Build status:** PASS (`./mvnw test` green, 183 tests run, 0 failures)
+**Next step:** Run Phase 10 prompt from `PHASE_PROMPTS.md` (Hardening, docs, diagrams, submission).
 
 ---
 
@@ -493,6 +493,44 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 9 prompt from `PHASE_PROMPTS.md` (Simulated tracking, ETA, delay alerts).
+
+---
+
+### CP-10 — Phase 9: Simulated Tracking, Real-time ETA, and Delay Alerts
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit (pending) · tag `phase-9`
+- **Build:** `./mvnw -o test` → PASS · tests: 183 run, 0 failures, 0 errors, 0 skipped
+- **PRD Sections covered:** §6.11, §6.12, §8.4, §10, §14
+
+**Criteria verified:**
+- [x] `bus_locations` telemetry table and Flyway migration `V12__bus_locations.sql` with `delay_notified` persistent flag on `trips`
+- [x] `TrackingService` & `DefaultTrackingService` calculating real-time stop progress, state transitions (`PASSED`, `CURRENT`, `UPCOMING`), and dynamic proportional ETA prediction
+- [x] Mathematical ETA formula: `ETA = now + remaining scheduled minutes * (actual elapsed / scheduled elapsed)` documenting real-time traffic impedance
+- [x] Operational delay detection exceeding threshold (`delayThresholdMinutes`), transitioning trip status to `DELAYED` (when permitted), and publishing `TripDelayedEvent` exactly once per trip
+- [x] Observer pattern `NotificationEventListener.onTripDelayed()` dispatching in-app alerts and notifications to confirmed passengers
+- [x] `TrackingSimulator` background job (`@Scheduled(fixedRate = 30000)`) with progressive linear interpolation of geographic latitude and longitude between route stops
+- [x] `TrackingApiController` REST endpoints: `POST /api/tracking/location` (restricted to assigned driver) and `GET /api/tracking/trips/{tripId}`
+- [x] Passenger "Track my bus" page (`GET /passenger/bookings/{ref}/track`) with `<meta http-equiv="refresh" content="30">` for zero-JavaScript live auto-refresh, plus progressive Leaflet/OpenStreetMap visual route polyline map
+- [x] 183 passing tests (covering telemetry interpolation, ETA math, delay detection with fixed Clock, and REST security)
+
+**Built**
+- Entity `BusLocation` and repository `BusLocationRepository`
+- Event `TripDelayedEvent` and listener integration
+- DTO records `StopProgress`, `TripTrackingDto`, `RecordLocationRequest`, `LocationResponse`, and enum `StopProgressState`
+- Service `TrackingService` and `DefaultTrackingService`
+- Background scheduler `TrackingSimulator`
+- REST controller `TrackingApiController`
+- Passenger tracking controller endpoint and Thymeleaf view `templates/passenger/track.html`
+- Flyway migration `V12__bus_locations.sql`
+
+**Tests added**
+- `TrackingServiceTest` — verifies driver authorization, coordinate boundaries, at-most-once delay notification, and stop progress state transitions with fixed `Clock`
+- `TrackingSimulatorTest` — verifies midpoint geographic interpolation and terminal arrival positioning
+- `TrackingApiControllerSecurityTest` — verifies role-based API protection (401 anonymous, 403 passenger, 200 assigned driver, 400 invalid coordinates)
+
+**Next step**
+- Run Phase 10 prompt from `PHASE_PROMPTS.md` (Hardening, docs, diagrams, performance generator, submission).
 
 ---
 

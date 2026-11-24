@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <!-- Auto-refresh page every 30 seconds for live telemetry updates without requiring JavaScript -->
+    <meta http-equiv="refresh" content="30">
+    <title>Live Bus Tracking - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+    <!-- Optional Leaflet CSS for visual route mapping -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        .timeline-step {
+            position: relative;
+            padding-left: 2.5rem;
+            padding-bottom: 1.5rem;
+        }
+        .timeline-step:last-child {
+            padding-bottom: 0;
+        }
+        .timeline-step::before {
+            content: '';
+            position: absolute;
+            left: 0.85rem;
+            top: 1.5rem;
+            bottom: 0;
+            width: 2px;
+            background-color: #dee2e6;
+        }
+        .timeline-step:last-child::before {
+            display: none;
+        }
+        .timeline-icon {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1.8rem;
+            height: 1.8rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        #map {
+            height: 380px;
+            width: 100%;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 1100px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <!-- Header & Auto-refresh status -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-geo-alt-fill text-danger me-2"></i>Live Journey Tracking
+            </h2>
+            <p class="text-muted mb-0">
+                Booking Reference: <span class="badge bg-light text-dark font-monospace border" th:text="${booking.reference}">TF-REF123</span>
+                &bull; Route: <strong th:text="${tracking.routeCode}">BLR-MYS-01</strong> (<span th:text="${tracking.routeName}">Bengaluru to Mysuru</span>)
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                <i class="bi bi-broadcast me-1"></i> Auto-refresh: 30s
+            </span>
+            <a th:href="@{/passenger/bookings/{ref}/track(ref=${booking.reference})}" class="btn btn-outline-secondary btn-sm" title="Refresh Now">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </a>
+            <a th:href="@{/passenger/bookings}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Bookings
+            </a>
+        </div>
+    </div>
+
+    <!-- Delay Notification Banner (if delayed) -->
+    <div th:if="${tracking.delayMinutes > 0}" class="alert alert-warning border-warning shadow-sm d-flex align-items-center mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-3 text-warning me-3"></i>
+        <div>
+            <h5 class="alert-heading fw-bold mb-1">Operational Delay Alert</h5>
+            <p class="mb-0">
+                Your bus is currently running approximately <strong><span th:text="${tracking.delayMinutes}">15</span> minutes</strong> behind schedule.
+                Updated Estimated Arrival at destination: <strong><span th:text="${#temporals.format(tracking.estimatedArrival, 'hh:mm a, dd-MMM')}">12:30 PM</span></strong>.
+            </p>
+        </div>
+    </div>
+
+    <!-- Vehicle Telemetry & Trip Meta Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100 p-3">
+                <span class="text-muted small fw-semibold">TRIP STATUS</span>
+                <div class="fs-5 fw-bold mt-1">
+                    <span th:if="${tracking.status == 'DEPARTED'}" class="badge bg-primary">DEPARTED / EN ROUTE</span>
+                    <span th:if="${tracking.status == 'DELAYED'}" class="badge bg-warning text-dark">DELAYED</span>
+                    <span th:if="${tracking.status == 'BOARDING'}" class="badge bg-info text-dark">BOARDING</span>
+                    <span th:if="${tracking.status == 'SCHEDULED'}" class="badge bg-secondary">SCHEDULED</span>
+                    <span th:if="${tracking.status == 'COMPLETED'}" class="badge bg-success">COMPLETED</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100 p-3">
+                <span class="text-muted small fw-semibold">ASSIGNED BUS</span>
+                <div class="fs-5 fw-bold text-dark mt-1" th:text="${tracking.busRegistration}">KA-01-F-1234</div>
+                <small class="text-muted" th:text="${tracking.busCategory}">AC Semi-Sleeper</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100 p-3">
+                <span class="text-muted small fw-semibold">ASSIGNED DRIVER</span>
+                <div class="fs-5 fw-bold text-dark mt-1" th:text="${tracking.driverName}">Ramesh Kumar</div>
+                <small class="text-muted">Licensed Pilot</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100 p-3">
+                <span class="text-muted small fw-semibold">LIVE SPEED &amp; TELEMETRY</span>
+                <div class="fs-5 fw-bold text-primary mt-1">
+                    <span th:if="${tracking.currentSpeedKmh != null}" th:text="${#numbers.formatDecimal(tracking.currentSpeedKmh, 1, 1)} + ' km/h'">55.0 km/h</span>
+                    <span th:if="${tracking.currentSpeedKmh == null}" class="text-muted">Stationary / Awaiting GPS</span>
+                </div>
+                <small class="text-muted" th:if="${tracking.lastRecordedAt != null}">
+                    Last signal: <span th:text="${#temporals.format(tracking.lastRecordedAt, 'hh:mm:ss a')}">10:15:30 AM</span>
+                </small>
+                <small class="text-muted" th:if="${tracking.lastRecordedAt == null}">Awaiting first GPS ping</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content: Server-Rendered Timeline Table + Interactive Map -->
+    <div class="row g-4">
+        <!-- Server-rendered Stop Progress Table (Zero JS Required) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Route Timeline &amp; ETAs</h5>
+                    <span class="badge bg-light text-muted border">
+                        <span th:text="${#lists.size(tracking.stops)}">4</span> Stops
+                    </span>
+                </div>
+                <div class="card-body p-4">
+                    <div class="timeline">
+                        <div th:each="stop : ${tracking.stops}" class="timeline-step">
+                            <!-- State Indicator Circle -->
+                            <div th:if="${stop.state.name() == 'PASSED'}" class="timeline-icon bg-success text-white">
+                                <i class="bi bi-check-lg"></i>
+                            </div>
+                            <div th:if="${stop.state.name() == 'CURRENT'}" class="timeline-icon bg-primary text-white shadow-sm border border-2 border-white">
+                                <i class="bi bi-bus-front"></i>
+                            </div>
+                            <div th:if="${stop.state.name() == 'UPCOMING'}" class="timeline-icon bg-light text-secondary border">
+                                <span th:text="${stop.stopOrder}">1</span>
+                            </div>
+
+                            <!-- Stop Content Card -->
+                            <div class="card border-0 bg-light p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <h6 class="fw-bold mb-0 text-dark" th:text="${stop.stopName}">Stop Name</h6>
+                                    <div>
+                                        <span th:if="${stop.state.name() == 'PASSED'}" class="badge bg-secondary">Passed</span>
+                                        <span th:if="${stop.state.name() == 'CURRENT'}" class="badge bg-primary">Current / Approaching</span>
+                                        <span th:if="${stop.state.name() == 'UPCOMING'}" class="badge bg-light text-dark border">Upcoming</span>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mt-1 small text-muted">
+                                    <div class="col-6">
+                                        <span>Scheduled: </span>
+                                        <strong th:text="${#temporals.format(stop.scheduledArrival, 'hh:mm a')}">10:00 AM</strong>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <span>Estimated: </span>
+                                        <strong th:class="${stop.delayMinutes > 0 ? 'text-warning' : 'text-success'}"
+                                                th:text="${#temporals.format(stop.estimatedArrival, 'hh:mm a')}">10:00 AM</strong>
+                                        <span th:if="${stop.delayMinutes > 0}" class="text-danger small"
+                                              th:text="'(+' + ${stop.delayMinutes} + 'm)'"></span>
+                                    </div>
+                                    <div class="col-12 text-muted">
+                                        <i class="bi bi-signpost-2 me-1"></i>
+                                        <span th:text="${stop.distanceFromSourceKm}">0.00</span> km from source
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visual Map Panel (Leaflet / OpenStreetMap) -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-map text-primary me-2"></i>Geographic Trajectory Map</h5>
+                    <span class="badge bg-light text-secondary border">OpenStreetMap</span>
+                </div>
+                <div class="card-body p-3 d-flex flex-column">
+                    <div id="map" class="flex-grow-1 shadow-sm"></div>
+                    <div class="mt-3 text-muted small d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-primary me-1">&nbsp;</span> Bus Location
+                            <span class="badge bg-success ms-2 me-1">&nbsp;</span> Stops
+                        </div>
+                        <span th:if="${tracking.currentLatitude != null}">
+                            Lat: <span th:text="${#numbers.formatDecimal(tracking.currentLatitude, 1, 4)}">12.9716</span>,
+                            Lon: <span th:text="${#numbers.formatDecimal(tracking.currentLongitude, 1, 4)}">77.5946</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+<!-- Optional Leaflet Map Script (Progressive Enhancement) -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    document.addEventListener("DOMContentLoaded", function () {
+        var stops = /*[[${tracking.stops}]]*/ [];
+        var busLat = /*[[${tracking.currentLatitude}]]*/ null;
+        var busLon = /*[[${tracking.currentLongitude}]]*/ null;
+        var busReg = /*[[${tracking.busRegistration}]]*/ 'Bus';
+
+        var initialLat = busLat || (stops.length > 0 && stops[0].latitude) || 12.9716;
+        var initialLon = busLon || (stops.length > 0 && stops[0].longitude) || 77.5946;
+
+        var map = L.map('map').setView([initialLat, initialLon], 10);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        var latLngs = [];
+
+        // Plot route stops
+        for (var i = 0; i < stops.length; i++) {
+            var s = stops[i];
+            if (s.latitude && s.longitude) {
+                var point = [s.latitude, s.longitude];
+                latLngs.push(point);
+
+                var marker = L.circleMarker(point, {
+                    radius: 7,
+                    fillColor: s.state === 'PASSED' ? '#198754' : (s.state === 'CURRENT' ? '#0d6efd' : '#6c757d'),
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                }).addTo(map);
+
+                marker.bindPopup("<strong>" + s.stopName + "</strong><br>Order: " + s.stopOrder + "<br>Scheduled: " + s.scheduledArrival);
+            }
+        }
+
+        // Draw polyline between stops
+        if (latLngs.length > 1) {
+            var routeLine = L.polyline(latLngs, {color: '#0d6efd', weight: 4, opacity: 0.65, dashArray: '6, 8'}).addTo(map);
+            map.fitBounds(routeLine.getBounds(), {padding: [30, 30]});
+        }
+
+        // Plot live bus marker if location is known
+        if (busLat && busLon) {
+            var busIcon = L.divIcon({
+                className: 'custom-bus-icon',
+                html: '<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4);"><i class="bi bi-bus-front-fill" style="font-size: 14px;"></i></div>',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+
+            var busMarker = L.marker([busLat, busLon], {icon: busIcon}).addTo(map);
+            busMarker.bindPopup("<strong>" + busReg + "</strong><br>Live Bus Location").openPopup();
+        }
+    });
+    /*]]>*/
+</script>
+</body>
+</html>
