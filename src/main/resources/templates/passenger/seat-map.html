@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Seat Selection - Trip #' + ${trip.id}">Seat Map - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+    <style>
+        .seat-box {
+            display: inline-block;
+            text-align: center;
+            width: 70px;
+            padding: 8px 4px;
+            border-radius: 6px;
+            border: 2px solid #dee2e6;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+        .seat-box:hover {
+            border-color: #0d6efd;
+            background-color: #f0f7ff;
+        }
+        .seat-box.disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+            border-color: #ced4da;
+            opacity: 0.7;
+        }
+        .seat-box.held {
+            background-color: #fff3cd;
+            border-color: #ffc107;
+            cursor: not-allowed;
+        }
+        .seat-box.booked {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            cursor: not-allowed;
+        }
+        .aisle-gap {
+            margin-right: 32px !important;
+        }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 850px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="mb-4">
+        <a th:href="@{/search(source=${trip.route.source},destination=${trip.route.destination},date=${trip.tripDate})}" class="text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i> Back to Search
+        </a>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+            <div>
+                <h2 class="fw-bold mb-0">Select Your Seats</h2>
+                <p class="text-muted mb-0" th:text="${trip.route.source + ' to ' + trip.route.destination + ' &bull; ' + trip.tripDate + ' &bull; ' + #temporals.format(trip.departureAt, 'HH:mm')}">Bangalore to Mysore &bull; 08:00</p>
+            </div>
+            <div class="text-end">
+                <div class="fs-4 fw-bold text-primary" th:text="'₹' + ${fareQuote.perSeat}">₹271.00</div>
+                <small class="text-muted">per seat</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seat Legend -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body py-2">
+            <div class="d-flex justify-content-center gap-4 small fw-semibold">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-white text-dark border border-2 border-primary" style="width: 24px; height: 24px;">&nbsp;</span> Available
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark border border-warning" style="width: 24px; height: 24px;">&nbsp;</span> Held
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger border border-danger" style="width: 24px; height: 24px;">&nbsp;</span> Booked
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bus Seat Layout Grid Form -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 text-center border-bottom">
+            <span class="badge bg-secondary px-3 py-1 text-uppercase" style="letter-spacing: 2px;">Front of Bus / Driver</span>
+        </div>
+        <div class="card-body p-4 text-center">
+            <form th:action="@{/passenger/bookings/hold}" method="post">
+                <input type="hidden" name="tripId" th:value="${trip.id}">
+
+                <div class="d-flex flex-wrap justify-content-center gap-2" style="max-width: 600px; margin: 0 auto;">
+                    <div th:each="seat : ${seats}" class="mb-2" th:classappend="${seat.aisleGapAfter ? 'aisle-gap' : ''}">
+                        <!-- Available Seat Option -->
+                        <label th:if="${seat.available}" class="seat-box" th:for="${'seat_' + seat.seatNumber}">
+                            <input class="form-check-input d-block mx-auto mb-1" type="checkbox" name="seatNumbers" th:value="${seat.seatNumber}" th:id="${'seat_' + seat.seatNumber}">
+                            <span class="fw-bold small" th:text="${seat.seatNumber}">1A</span>
+                        </label>
+
+                        <!-- Held Seat -->
+                        <div th:if="${!seat.available and seat.status.name() == 'HELD'}" class="seat-box held" title="Held for another customer">
+                            <i class="bi bi-hourglass-split text-warning d-block mb-1"></i>
+                            <span class="fw-bold small text-muted" th:text="${seat.seatNumber}">1A</span>
+                        </div>
+
+                        <!-- Booked Seat -->
+                        <div th:if="${!seat.available and seat.status.name() == 'BOOKED'}" class="seat-box booked" title="Already booked">
+                            <i class="bi bi-x-circle-fill text-danger d-block mb-1"></i>
+                            <span class="fw-bold small text-muted" th:text="${seat.seatNumber}">1A</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+                    <div class="text-start">
+                        <small class="text-muted d-block">Max 6 seats per booking.</small>
+                        <small class="text-muted">Seats are held for 10 minutes upon proceeding.</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold">
+                        Continue to Checkout <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

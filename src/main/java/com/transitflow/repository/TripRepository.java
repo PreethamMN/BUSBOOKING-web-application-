@@ -22,6 +22,21 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     @Query("SELECT t FROM Trip t JOIN FETCH t.route r LEFT JOIN FETCH r.stops JOIN FETCH t.bus b JOIN FETCH t.driver d WHERE t.id = :id")
     Optional<Trip> findByIdWithDetails(@Param("id") Long id);
 
+    @Query("SELECT t FROM Trip t " +
+           "JOIN FETCH t.route r " +
+           "JOIN FETCH t.bus b " +
+           "JOIN FETCH t.driver d " +
+           "WHERE t.tripDate = :date " +
+           "AND UPPER(r.source) = UPPER(:source) " +
+           "AND UPPER(r.destination) = UPPER(:destination) " +
+           "AND t.status IN ('SCHEDULED', 'DELAYED') " +
+           "AND t.departureAt > :now " +
+           "ORDER BY t.departureAt ASC")
+    List<Trip> findSearchCandidateTrips(@Param("source") String source,
+                                        @Param("destination") String destination,
+                                        @Param("date") LocalDate date,
+                                        @Param("now") LocalDateTime now);
+
     List<Trip> findByTripDate(LocalDate tripDate);
 
     List<Trip> findByTripDateAndRouteId(LocalDate tripDate, Long routeId);

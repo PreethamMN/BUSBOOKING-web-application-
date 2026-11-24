@@ -59,7 +59,10 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/v3/api-docs/**",
                     "/api/auth/**",
-                    "/api/routes"
+                    "/api/routes",
+                    "/api/trips/**",
+                    "/search",
+                    "/trips/**"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasAnyRole("SUPER_ADMIN", "TRANSPORT_ADMIN")
                 .requestMatchers("/driver/**", "/api/driver/**").hasRole("DRIVER")
