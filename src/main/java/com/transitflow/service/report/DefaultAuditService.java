@@ -42,6 +42,15 @@ public class DefaultAuditService implements AuditService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<AuditLog> listFiltered(Long actorUserId, String entityType, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        java.time.LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
+        java.time.LocalDateTime end = endDate != null ? endDate.atTime(23, 59, 59) : null;
+        String normalizedEntity = entityType != null && !entityType.isBlank() ? entityType.trim() : null;
+        return auditLogRepository.findWithFilters(actorUserId, normalizedEntity, start, end);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AuditLog> findByEntity(String entityType, Long entityId) {
         return auditLogRepository.findByEntityTypeAndEntityId(entityType, entityId);
     }

@@ -39,6 +39,8 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
     List<Trip> findByTripDate(LocalDate tripDate);
 
+    List<Trip> findByDepartureAtBetween(LocalDateTime start, LocalDateTime end);
+
     long countByTripDate(LocalDate tripDate);
 
     List<Trip> findByTripDateAndRouteId(LocalDate tripDate, Long routeId);

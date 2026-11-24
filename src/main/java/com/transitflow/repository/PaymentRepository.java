@@ -13,6 +13,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByBookingId(Long bookingId);
 
+    List<Payment> findByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    List<Payment> findByStatusAndPaidAtBetween(PaymentStatus status, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
     Optional<Payment> findFirstByBookingIdAndStatus(Long bookingId, PaymentStatus status);
 
     Optional<Payment> findByIdempotencyKeyAndStatus(String idempotencyKey, PaymentStatus status);

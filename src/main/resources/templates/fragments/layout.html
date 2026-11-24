@@ -38,7 +38,9 @@
                     <a class="nav-link text-white-50" th:href="@{/admin/schedules}">Schedules</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/trips}">Trips</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/users}">Users</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/reports}">Reports</a>
                     <a sec:authorize="hasRole('SUPER_ADMIN')" class="nav-link text-white-50" th:href="@{/admin/cancellation-rules}">Policies</a>
+                    <a sec:authorize="hasRole('SUPER_ADMIN')" class="nav-link text-white-50" th:href="@{/admin/audit-logs}">Audit Logs</a>
                 </div>
 
                 <!-- Driver Navigation -->

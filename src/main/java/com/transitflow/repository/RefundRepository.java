@@ -16,6 +16,10 @@ public interface RefundRepository extends JpaRepository<Refund, Long> {
 
     List<Refund> findByStatus(RefundStatus status);
 
+    List<Refund> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    List<Refund> findByStatusAndProcessedAtBetween(RefundStatus status, LocalDateTime start, LocalDateTime end);
+
     List<Refund> findByBookingId(Long bookingId);
 
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM Refund r WHERE r.status = :status AND r.processedAt >= :since")

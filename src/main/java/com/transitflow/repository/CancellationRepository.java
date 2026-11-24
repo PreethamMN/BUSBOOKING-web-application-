@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -18,6 +19,8 @@ public interface CancellationRepository extends JpaRepository<Cancellation, Long
     Optional<Cancellation> findByBookingReference(@Param("reference") String reference);
 
     boolean existsByBookingId(Long bookingId);
+
+    List<Cancellation> findByCancelledAtBetween(LocalDateTime start, LocalDateTime end);
 
     @Query("SELECT COUNT(c) FROM Cancellation c WHERE c.cancelledAt >= :since")
     long countCancellationsSince(@Param("since") LocalDateTime since);

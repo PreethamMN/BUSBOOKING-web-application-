@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Operational Reports - TransitFlow Admin</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container-fluid my-4 flex-grow-1 px-4">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0"><i class="bi bi-file-earmark-bar-graph text-primary me-2"></i>Operational &amp; Analytics Reports</h2>
+            <p class="text-muted mb-0">Executive metrics, booking analytics, fleet utilization, and financial summaries per PRD §6.13</p>
+        </div>
+        <div>
+            <a th:href="@{/admin/reports/csv(type=${selectedType},startDate=${startDate},endDate=${endDate})}"
+               class="btn btn-outline-success shadow-sm">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <form th:action="@{/admin/reports}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="type" class="form-label small fw-bold text-muted">Select Report</label>
+                    <select class="form-select form-select-sm" id="type" name="type">
+                        <option th:each="t : ${reportTypes}"
+                                th:value="${t}"
+                                th:text="${t.displayName}"
+                                th:selected="${t == selectedType}">Daily Bookings</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="startDate" class="form-label small fw-bold text-muted">From Date</label>
+                    <input type="date" class="form-control form-control-sm" id="startDate" name="startDate"
+                           th:value="${startDate}">
+                </div>
+                <div class="col-md-3">
+                    <label for="endDate" class="form-label small fw-bold text-muted">To Date</label>
+                    <input type="date" class="form-control form-control-sm" id="endDate" name="endDate"
+                           th:value="${endDate}">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm px-3 flex-grow-1">
+                        <i class="bi bi-play-circle me-1"></i> Run
+                    </button>
+                    <a th:href="@{/admin/reports}" class="btn btn-outline-secondary btn-sm px-3" title="Reset Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Report Details & Data Grid -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-1" th:text="${result.title}">Report Title</h5>
+                <p class="text-muted small mb-0" th:text="${result.description}">Report Description</p>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-light text-dark border me-2">
+                    <i class="bi bi-table me-1"></i>
+                    <span th:text="${#lists.size(result.rows)}">0</span> Rows
+                </span>
+                <span class="badge bg-light text-muted border">
+                    Generated: <span th:text="${#temporals.format(result.generatedAt, 'dd-MMM-yyyy HH:mm:ss')}">Now</span>
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-nowrap">
+                    <thead class="table-light">
+                    <tr>
+                        <th th:each="col : ${result.headers}" th:text="${col}" class="fw-semibold text-secondary">Column</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${result.stringRows}">
+                        <td th:each="val : ${row}" th:text="${val}">Value</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(result.stringRows)}">
+                        <td th:colspan="${#lists.size(result.headers)}" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+                            No records found for the selected reporting parameters.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

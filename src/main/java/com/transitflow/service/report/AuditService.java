@@ -13,5 +13,7 @@ public interface AuditService {
 
     List<AuditLog> listAll();
 
+    List<AuditLog> listFiltered(Long actorUserId, String entityType, java.time.LocalDate startDate, java.time.LocalDate endDate);
+
     List<AuditLog> findByEntity(String entityType, Long entityId);
 }

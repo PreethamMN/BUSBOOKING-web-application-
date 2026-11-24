@@ -19,15 +19,15 @@
 | 5 | Booking, holds, simulated payment | ✅ Done | CP-6 | `phase-5` | 2026-11-24 |
 | 6 | Cancellation, refunds, dashboard (**MVP**) | ✅ Done | CP-7 | `v1.0` | 2026-11-24 |
 | 7 | PDF, notifications, feedback, complaints | ✅ Done | CP-8 | `phase-7` | 2026-11-24 |
-| 8 | Reports, audit log, optional Razorpay | 🟨 In progress | — | `v2.0` | — |
+| 8 | Reports, audit log, optional Razorpay | ✅ Done | CP-9 | `v2.0` | 2026-11-24 |
 | 9 | Simulated tracking, ETA, delays | ⬜ Not started | — | `phase-9` | — |
 | 10 | Hardening, docs, diagrams, submission | ⬜ Not started | — | `v3.0` | — |
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 8
-**Build status:** PASS (`./mvnw test` green, 149 tests run, 0 failures)
-**Next step:** Run Phase 8 prompt from `PHASE_PROMPTS.md` (Reports, Analytics, Audit Log, Optional Razorpay).
+**Current phase:** Phase 9
+**Build status:** PASS (`./mvnw test` green, 171 tests run, 0 failures)
+**Next step:** Run Phase 9 prompt from `PHASE_PROMPTS.md` (Simulated tracking, ETA, delay alerts).
 
 ---
 
@@ -454,6 +454,45 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 8 prompt from `PHASE_PROMPTS.md` (Reports, Analytics, Audit Log, Optional Razorpay).
+
+---
+
+### CP-9 — Phase 8: Reports, Analytics, Audit Log, Optional Razorpay
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit (pending) · tag `v2.0`
+- **Build:** `./mvnw -o test` → PASS · tests: 171 run, 0 failures, 0 errors, 0 skipped
+- **PRD Sections covered:** §6.10, §6.13, §8.3, §9.2 (Template Method Pattern), §10, §14
+
+**Criteria verified:**
+- [x] Template Method pattern for reports (`AbstractReportGenerator` defining final `generate()` algorithm)
+- [x] 8 concrete operational report generators (Daily Bookings, Monthly Bookings, Revenue & Refunds, Passenger Activity, Bus Utilization, Driver Assignments, Route Performance, Cancellations & Refunds)
+- [x] RFC 4180 compliant CSV serialization (`CsvWriter`) with CRLF line endings, proper quote escaping, and comma handling
+- [x] Admin Reports UI (`/admin/reports`) with dynamic parameter filtering and one-click CSV export (`/admin/reports/csv`)
+- [x] Admin Audit Log explorer (`/admin/audit-logs`) with actor, entity, and date filtering
+- [x] Razorpay Sandbox Payment Gateway integration (`RazorpaySandboxGateway`) with HMAC-SHA256 webhook signature computation and verification
+- [x] 171 passing tests (covering report generators, CSV writer, report registry dispatch, Razorpay signature, and audit log querying)
+
+**Built**
+- `AbstractReportGenerator<R extends Record>` establishing the Template Method pattern
+- 8 report row records in `com.transitflow.dto.report`
+- 8 report generator services implementing `fetch()`, `transform()`, `columns()`, and `extractRowValues()`
+- `ReportService` and `DefaultReportService` with dynamic dispatch via `EnumMap<ReportType, AbstractReportGenerator<?>>`
+- `CsvWriter` providing pure Java RFC 4180 CSV serialization
+- `AdminReportController` and Thymeleaf view `admin/reports.html`
+- `AdminAuditLogController` and Thymeleaf view `admin/audit-logs.html`
+- `RazorpaySandboxGateway` with HMAC-SHA256 signature verification and conditional activation
+- Integrated navbar links for Reports and Audit Logs
+
+**Tests added**
+- `CsvWriterTest` — verifies RFC 4180 escaping of commas, quotes, newlines, and nulls
+- `ReportServiceTest` — verifies dispatch and report registration
+- `ReportGeneratorTest` — verifies column counts, types, and empty handling across all 8 generators
+- `RazorpaySandboxGatewayTest` — verifies charge outcomes and HMAC-SHA256 signature verification
+- `AuditLogSecurityTest` — verifies audit recording and query filters
+
+**Next step**
+- Run Phase 9 prompt from `PHASE_PROMPTS.md` (Simulated tracking, ETA, delay alerts).
 
 ---
 
