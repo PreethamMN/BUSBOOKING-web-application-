@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Route Details')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <span th:text="${route.code}">RT-101</span>: <span th:text="${route.source}">BLR</span> &rarr; <span th:text="${route.destination}">CHN</span>
+            </h2>
+            <p class="text-muted mb-0">Total Distance: <span th:text="${route.distanceKm} + ' km'">340 km</span> &bull; Estimated Duration: <span th:text="${route.estDurationMinutes} + ' mins'">360 mins</span></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/routes/{id}/edit(id=${route.id})}" class="btn btn-outline-secondary btn-sm">Edit Route</a>
+            <form th:if="${route.active}" th:action="@{/admin/routes/{id}/deactivate(id=${route.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+            </form>
+            <form th:unless="${route.active}" th:action="@{/admin/routes/{id}/activate(id=${route.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+            </form>
+            <a th:href="@{/admin/routes}" class="btn btn-outline-secondary btn-sm">&larr; Routes List</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="fw-bold mb-0">Ordered Intermediate Stops (<span th:text="${#lists.size(route.stops)}">3</span> stops)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 80px;">Order</th>
+                            <th>Stop Name</th>
+                            <th>Distance from Origin</th>
+                            <th>Time from Departure</th>
+                            <th>GPS Coordinates</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="s : ${route.stops}">
+                            <td class="ps-4 fw-bold" th:text="${s.stopOrder}">1</td>
+                            <td class="fw-semibold text-primary" th:text="${s.stopName}">Origin</td>
+                            <td th:text="${s.distanceFromSourceKm} + ' km'">0.00 km</td>
+                            <td th:text="'+' + ${s.minutesFromDeparture} + ' mins'">+0 mins</td>
+                            <td class="small text-muted" th:text="(${s.latitude != null} ? ${s.latitude} + ', ' + ${s.longitude} : 'Not set')">12.97, 77.59</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

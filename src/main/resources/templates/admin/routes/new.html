@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Create Route')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="card-title fw-bold text-primary mb-0">Create New Route</h3>
+                <a th:href="@{/admin/routes}" class="btn btn-outline-secondary btn-sm">&larr; Back to Routes</a>
+            </div>
+            <p class="text-muted small mb-4">Define route metadata and add contiguous ordered bus stops</p>
+
+            <form th:action="@{/admin/routes/new}" th:object="${form}" method="post">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Global error</span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label for="code" class="form-label">Route Code</label>
+                        <input type="text" id="code" th:field="*{code}" class="form-control" th:errorclass="is-invalid" placeholder="RT-BLR-CHN">
+                        <div class="invalid-feedback" th:errors="*{code}">Invalid code</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="source" class="form-label">Origin (Source)</label>
+                        <input type="text" id="source" th:field="*{source}" class="form-control" th:errorclass="is-invalid" placeholder="Bangalore">
+                        <div class="invalid-feedback" th:errors="*{source}">Invalid source</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="destination" class="form-label">Destination</label>
+                        <input type="text" id="destination" th:field="*{destination}" class="form-control" th:errorclass="is-invalid" placeholder="Chennai">
+                        <div class="invalid-feedback" th:errors="*{destination}">Invalid destination</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="distanceKm" class="form-label">Total Distance (km)</label>
+                        <input type="number" step="0.01" id="distanceKm" th:field="*{distanceKm}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{distanceKm}">Invalid distance</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="estDurationMinutes" class="form-label">Est. Duration (mins)</label>
+                        <input type="number" id="estDurationMinutes" th:field="*{estDurationMinutes}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{estDurationMinutes}">Invalid duration</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold text-secondary mb-0">Ordered Intermediate Bus Stops</h5>
+                    <button type="submit" name="action" value="addStop" class="btn btn-outline-primary btn-sm">+ Add Stop Row (Server Round-trip)</button>
+                </div>
+                <p class="small text-muted mb-3">Stops must be ordered starting at 1 with strictly increasing distances. The final stop must match total route distance.</p>
+
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 80px;">Order</th>
+                                <th>Stop Name</th>
+                                <th style="width: 170px;">Distance from Origin (km)</th>
+                                <th style="width: 170px;">Minutes from Departure</th>
+                                <th style="width: 130px;">Latitude (opt)</th>
+                                <th style="width: 130px;">Longitude (opt)</th>
+                                <th style="width: 90px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s, stat : *{stops}">
+                                <td>
+                                    <input type="number" th:field="*{stops[__${stat.index}__].stopOrder}" class="form-control form-control-sm text-center" readonly>
+                                </td>
+                                <td>
+                                    <input type="text" th:field="*{stops[__${stat.index}__].stopName}" class="form-control form-control-sm" required placeholder="Stop name">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" th:field="*{stops[__${stat.index}__].distanceFromSourceKm}" class="form-control form-control-sm" required>
+                                </td>
+                                <td>
+                                    <input type="number" th:field="*{stops[__${stat.index}__].minutesFromDeparture}" class="form-control form-control-sm" required>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.0001" th:field="*{stops[__${stat.index}__].latitude}" class="form-control form-control-sm" placeholder="12.97">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.0001" th:field="*{stops[__${stat.index}__].longitude}" class="form-control form-control-sm" placeholder="77.59">
+                                </td>
+                                <td class="text-center">
+                                    <button type="submit" name="action" value="removeStop"
+                                            th:formaction="@{/admin/routes/new(stopIndex=${stat.index})}"
+                                            class="btn btn-outline-danger btn-sm py-0 px-2"
+                                            th:disabled="${#lists.size(form.stops) <= 2}">X</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/admin/routes}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">Create Route</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

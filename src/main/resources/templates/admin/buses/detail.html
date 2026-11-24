@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Bus Details')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1" th:text="${bus.registrationNumber}">KA-01-F-1234</h2>
+            <p class="text-muted mb-0">Category: <span th:text="${bus.category.displayName}">AC</span> &bull; Status: <span th:text="${bus.status}">OPERATIONAL</span></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/buses/{id}/edit(id=${bus.id})}" class="btn btn-outline-secondary btn-sm">Edit Specifications</a>
+            <form th:if="${bus.isOperational()}" th:action="@{/admin/buses/{id}/deactivate(id=${bus.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+            </form>
+            <form th:unless="${bus.isOperational()}" th:action="@{/admin/buses/{id}/activate(id=${bus.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-success btn-sm">Mark Operational</button>
+            </form>
+            <a th:href="@{/admin/buses}" class="btn btn-outline-secondary btn-sm">&larr; Fleet List</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-secondary mb-3">Bus Information</h5>
+                    <div class="bg-light p-3 rounded">
+                        <div class="row g-2">
+                            <div class="col-5 text-muted">Category:</div>
+                            <div class="col-7 fw-semibold" th:text="${bus.category.displayName}">Category</div>
+                            <div class="col-5 text-muted">Capacity:</div>
+                            <div class="col-7" th:text="${bus.capacity} + ' seats'">40 seats</div>
+                            <div class="col-5 text-muted">Seats / Row:</div>
+                            <div class="col-7" th:text="${bus.seatsPerRow}">4</div>
+                            <div class="col-5 text-muted">Status:</div>
+                            <div class="col-7">
+                                <span th:if="${bus.status.name() == 'OPERATIONAL'}" class="badge bg-success">Operational</span>
+                                <span th:if="${bus.status.name() == 'UNDER_MAINTENANCE'}" class="badge bg-warning text-dark">Under Maintenance</span>
+                                <span th:if="${bus.status.name() == 'INACTIVE'}" class="badge bg-danger">Inactive</span>
+                            </div>
+                            <div class="col-5 text-muted">Amenities:</div>
+                            <div class="col-7" th:text="${bus.amenities} ?: 'Standard features'">Amenities</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Maintenance Form -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-secondary mb-3">Schedule Maintenance</h5>
+                    <form th:action="@{/admin/buses/{id}/maintenance(id=${bus.id})}" th:object="${maintenanceForm}" method="post">
+                        <div class="mb-3">
+                            <label for="startDate" class="form-label small">Start Date</label>
+                            <input type="date" id="startDate" th:field="*{startDate}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="cost" class="form-label small">Estimated Cost (₹)</label>
+                            <input type="number" step="0.01" id="cost" th:field="*{cost}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="description" class="form-label small">Description of Work</label>
+                            <textarea id="description" th:field="*{description}" class="form-control form-control-sm" rows="3" required placeholder="Engine overhaul, brake inspection..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-sm w-100">Log Maintenance (Marks Bus Under Maintenance)</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-secondary mb-3">Maintenance History</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Description</th>
+                                    <th>Cost</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(bus.maintenanceHistory)}">
+                                    <td colspan="5" class="text-center py-3 text-muted">No maintenance history recorded for this bus.</td>
+                                </tr>
+                                <tr th:each="m : ${bus.maintenanceHistory}">
+                                    <td th:text="${#temporals.format(m.startDate, 'yyyy-MM-dd')}">2026-11-20</td>
+                                    <td>
+                                        <span th:if="${m.endDate != null}" th:text="${#temporals.format(m.endDate, 'yyyy-MM-dd')}">2026-11-22</span>
+                                        <span th:unless="${m.endDate != null}" class="badge bg-warning text-dark">In Progress</span>
+                                    </td>
+                                    <td class="small" th:text="${m.description}">Brake pads replacement</td>
+                                    <td th:text="'₹' + ${#numbers.formatDecimal(m.cost, 1, 2)}">₹500.00</td>
+                                    <td>
+                                        <form th:if="${m.endDate == null}" th:action="@{/admin/buses/{id}/maintenance/{mId}/complete(id=${bus.id}, mId=${m.id})}" method="post" class="d-inline">
+                                            <input type="hidden" name="endDate" th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                                            <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Complete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

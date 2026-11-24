@@ -40,6 +40,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
+            .httpBasic(org.springframework.security.config.Customizer.withDefaults())
             .userDetailsService(userDetailsService)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
@@ -53,7 +55,11 @@ public class SecurityConfig {
                     "/images/**",
                     "/webjars/**",
                     "/error",
-                    "/api/auth/**"
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**",
+                    "/api/auth/**",
+                    "/api/routes"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasAnyRole("SUPER_ADMIN", "TRANSPORT_ADMIN")
                 .requestMatchers("/driver/**").hasRole("DRIVER")

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Bus Fleet')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">Bus Fleet Management</h2>
+            <p class="text-muted mb-0">Manage vehicle inventory, operational status, and maintenance</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/buses/new}" class="btn btn-primary btn-sm">+ Add New Bus</a>
+            <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary btn-sm">&larr; Dashboard</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Registration</th>
+                            <th>Category</th>
+                            <th>Capacity</th>
+                            <th>Seats / Row</th>
+                            <th>Status</th>
+                            <th>Amenities</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(buses)}">
+                            <td colspan="8" class="text-center py-4 text-muted">No buses registered yet. Click "+ Add New Bus" to add one.</td>
+                        </tr>
+                        <tr th:each="b : ${buses}">
+                            <td class="ps-4 fw-semibold" th:text="${b.id}">1</td>
+                            <td class="fw-bold text-primary" th:text="${b.registrationNumber}">KA-01-F-1234</td>
+                            <td><span class="badge bg-secondary" th:text="${b.category.displayName}">AC</span></td>
+                            <td th:text="${b.capacity}">40</td>
+                            <td th:text="${b.seatsPerRow}">4</td>
+                            <td>
+                                <span th:if="${b.status.name() == 'OPERATIONAL'}" class="badge bg-success">Operational</span>
+                                <span th:if="${b.status.name() == 'UNDER_MAINTENANCE'}" class="badge bg-warning text-dark">Under Maintenance</span>
+                                <span th:if="${b.status.name() == 'INACTIVE'}" class="badge bg-danger">Inactive</span>
+                            </td>
+                            <td class="small text-muted" th:text="${b.amenities}">WiFi</td>
+                            <td class="text-end pe-4">
+                                <a th:href="@{/admin/buses/{id}(id=${b.id})}" class="btn btn-outline-primary btn-sm py-0 px-2 me-1">View</a>
+                                <a th:href="@{/admin/buses/{id}/edit(id=${b.id})}" class="btn btn-outline-secondary btn-sm py-0 px-2">Edit</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

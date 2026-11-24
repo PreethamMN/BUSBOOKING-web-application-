@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Routes Management')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">Route & Stops Management</h2>
+            <p class="text-muted mb-0">Configure operational routes, stops, distances, and travel durations</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/routes/new}" class="btn btn-primary btn-sm">+ Create New Route</a>
+            <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary btn-sm">&larr; Dashboard</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Code</th>
+                            <th>Origin (Source)</th>
+                            <th>Destination</th>
+                            <th>Distance</th>
+                            <th>Est. Duration</th>
+                            <th>Stops Count</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(routes)}">
+                            <td colspan="8" class="text-center py-4 text-muted">No routes registered yet. Click "+ Create New Route" to add one.</td>
+                        </tr>
+                        <tr th:each="r : ${routes}">
+                            <td class="ps-4 fw-bold text-primary" th:text="${r.code}">RT-101</td>
+                            <td th:text="${r.source}">Bangalore</td>
+                            <td th:text="${r.destination}">Chennai</td>
+                            <td th:text="${r.distanceKm} + ' km'">340.00 km</td>
+                            <td th:text="${r.estDurationMinutes} + ' mins'">360 mins</td>
+                            <td><span class="badge bg-secondary" th:text="${#lists.size(r.stops)} + ' stops'">3 stops</span></td>
+                            <td>
+                                <span th:if="${r.active}" class="badge bg-success">Active</span>
+                                <span th:unless="${r.active}" class="badge bg-danger">Inactive</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a th:href="@{/admin/routes/{id}(id=${r.id})}" class="btn btn-outline-primary btn-sm py-0 px-2 me-1">View</a>
+                                <a th:href="@{/admin/routes/{id}/edit(id=${r.id})}" class="btn btn-outline-secondary btn-sm py-0 px-2">Edit</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

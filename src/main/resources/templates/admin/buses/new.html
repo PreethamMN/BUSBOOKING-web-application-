@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Register Bus')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="card-title fw-bold text-primary mb-0">Register New Bus</h3>
+                        <a th:href="@{/admin/buses}" class="btn btn-outline-secondary btn-sm">&larr; Back to Fleet</a>
+                    </div>
+                    <p class="text-muted small mb-4">Add a new bus to the operational fleet with capacity and seating configuration</p>
+
+                    <form th:action="@{/admin/buses/new}" th:object="${form}" method="post">
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                            <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Global error</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="registrationNumber" class="form-label">Registration Number</label>
+                            <input type="text" id="registrationNumber" th:field="*{registrationNumber}" class="form-control" th:errorclass="is-invalid" placeholder="e.g. KA-01-AB-1234">
+                            <div class="invalid-feedback" th:errors="*{registrationNumber}">Invalid registration number</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Bus Category</label>
+                            <select id="category" th:field="*{category}" class="form-select" th:errorclass="is-invalid">
+                                <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}">Category</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{category}">Invalid category</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="capacity" class="form-label">Total Seat Capacity</label>
+                                <input type="number" id="capacity" th:field="*{capacity}" class="form-control" th:errorclass="is-invalid" min="1" max="100">
+                                <div class="invalid-feedback" th:errors="*{capacity}">Invalid capacity</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="seatsPerRow" class="form-label">Seats Per Row (Grid Layout)</label>
+                                <input type="number" id="seatsPerRow" th:field="*{seatsPerRow}" class="form-control" th:errorclass="is-invalid" min="1" max="6">
+                                <div class="invalid-feedback" th:errors="*{seatsPerRow}">Invalid seats per row</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="amenities" class="form-label">Amenities</label>
+                            <input type="text" id="amenities" th:field="*{amenities}" class="form-control" placeholder="e.g. AC, WiFi, Charging Points, Water Bottle">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2">Save Bus to Fleet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
