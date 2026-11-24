@@ -16,8 +16,8 @@
 | 2 | Bus, route, and stop management | ✅ Done | CP-3 | `phase-2` | 2026-11-24 |
 | 3 | Drivers, schedules, trips, driver portal | ✅ Done | CP-4 | `phase-3` | 2026-11-24 |
 | 4 | Fare engine, search, seat map | ✅ Done | CP-5 | `phase-4` | 2026-11-24 |
-| 5 | Booking, holds, simulated payment | 🟨 In progress | — | `phase-5` | — |
-| 6 | Cancellation, refunds, dashboard (**MVP**) | ⬜ Not started | — | `v1.0` | — |
+| 5 | Booking, holds, simulated payment | ✅ Done | CP-6 | `phase-5` | 2026-11-24 |
+| 6 | Cancellation, refunds, dashboard (**MVP**) | 🟨 In progress | — | `v1.0` | — |
 | 7 | PDF, notifications, feedback, complaints | ⬜ Not started | — | `phase-7` | — |
 | 8 | Reports, audit log, optional Razorpay | ⬜ Not started | — | `v2.0` | — |
 | 9 | Simulated tracking, ETA, delays | ⬜ Not started | — | `phase-9` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 5
-**Build status:** PASS (`./mvnw test` green, 92 tests run, 0 failures)
-**Next step:** Run Phase 5 prompt from `PHASE_PROMPTS.md` (Booking, seat holds, and simulated payment).
+**Current phase:** Phase 6
+**Build status:** PASS (`./mvnw test` green, 104 tests run, 0 failures)
+**Next step:** Run Phase 6 prompt from `PHASE_PROMPTS.md` (Cancellation, refunds, booking history, in-app notifications, and basic dashboard).
 
 ---
 
@@ -339,6 +339,52 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 5: Booking, seat holds, and simulated payment.
+
+---
+
+### CP-6 — Phase 5: Booking, Seat Holds, and Simulated Payment
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `712aa98` · tag `phase-5`
+- **Build:** `./mvnw test` → PASS · tests: 104/0 · service coverage: verified
+- **Checklist:**
+  - [x] Booking, BookingSeat, Ticket, Payment domain entities and Flyway V8__bookings_payments.sql
+  - [x] Unambiguous ReferenceGenerator (alphabet without 0, O, 1, I)
+  - [x] Sealed PaymentResult hierarchy (PaymentSuccess, PaymentFailure, PaymentPending) & Java 21 switch deconstruction pattern matching
+  - [x] SimulatedPaymentGateway component with deterministic test modes (SUCCESS, FAIL, PENDING)
+  - [x] SeatService interface and DefaultSeatService managing transactional seat holds with @Version optimistic concurrency
+  - [x] BookingService interface and DefaultBookingService processing payment, seat confirmation, and ticket issuance
+  - [x] Scheduled HoldExpiryJob releasing expired holds and seats back to AVAILABLE
+  - [x] PassengerBookingController & Thymeleaf views (checkout, confirmation, printable e-ticket, and my bookings history)
+  - [x] BookingApiController with full OpenAPI documentation (POST /api/bookings, POST /api/bookings/{ref}/payments, GET /api/bookings/{ref}, GET /api/bookings/me)
+  - [x] Concurrency integration test with ExecutorService & CountDownLatch verifying atomic seat hold and rejection of concurrent race conditions
+  - [x] Comprehensive test suite: BookingConcurrencyTest, BookingServiceTest (lifecycle, idempotency, hold expiry, passenger ownership 403), PassengerBookingWebTest (104 total tests passing)
+
+**Built**
+- Full booking lifecycle from seat selection to hold, payment simulation, ticket generation, and passenger booking history
+- Optimistic locking and duplicate prevention on seat holds
+- Idempotent payment processing
+- Clean server-rendered checkout, confirmation, e-ticket, and booking history views
+
+**Database migrations added**
+- `V8__bookings_payments.sql` — bookings, booking_seats, tickets, and payments tables
+
+**Tests added**
+- `BookingConcurrencyTest` — proves 10 threads trying to hold the exact same seat simultaneously results in exactly 1 hold and 9 SeatUnavailableExceptions
+- `BookingServiceTest` — proves payment confirmation, ticket issuance, hold expiration, duplicate idempotency keys, and ownership access control
+- `PassengerBookingWebTest` — proves security restrictions, passenger booking flow, and checkout redirection
+
+**Decisions made**
+- Extracted `SeatService` and `BookingService` interfaces to ensure full testability and decoupled service design.
+
+**Known issues / tech debt / fixes**
+- none
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 6: Cancellation, refunds, booking history filters, in-app notifications, and admin dashboard metrics (MVP complete -> v1.0).
 
 ---
 
