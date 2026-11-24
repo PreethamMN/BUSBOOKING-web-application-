@@ -11,7 +11,7 @@
 | Phase | Name | Status | Checkpoint | Git tag | Date |
 |---|---|---|---|---|---|
 | — | PRD v2.0 revision | ✅ Done | CP-0 | — | 2026-11-24 |
-| 0 | Project setup and foundations | ⬜ Not started | — | `phase-0` | — |
+| 0 | Project setup and foundations | ✅ Done | CP-1 | `phase-0` | 2026-11-24 |
 | 1 | Domain core and authentication | ⬜ Not started | — | `phase-1` | — |
 | 2 | Bus, route, and stop management | ⬜ Not started | — | `phase-2` | — |
 | 3 | Drivers, schedules, trips, driver portal | ⬜ Not started | — | `phase-3` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 0
-**Build status:** n/a (no code yet)
-**Next step:** Run the *Session Start Prompt*, then the *Phase 0* prompt from `PHASE_PROMPTS.md`.
+**Current phase:** Phase 1
+**Build status:** PASS (`./mvnw verify` green, 2 tests run, 0 failures)
+**Next step:** Run Phase 1 prompt from `PHASE_PROMPTS.md` (Domain core and authentication).
 
 ---
 
@@ -127,6 +127,40 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 - Initialise the git repo, add these four files, commit `"docs: PRD v2 and project context"`, then run the Phase 0 prompt.
 
 <!-- New checkpoints go below this line -->
+
+### CP-1 — Phase 0: Project setup and foundations
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `df12df5` · tag `phase-0`
+- **Build:** `./mvnw verify` → PASS · tests: 2/0 · service coverage: 100% (infrastructure/config baseline)
+
+**Built**
+- Maven wrapper and POM configuration with Spring Boot 3.4.3 on Java 21 LTS.
+- Full package structure for domain, service, repository, config, web, api, dto, exception, util.
+- AppProperties record with Bean Validation and ClockConfig bean with Asia/Kolkata timezone.
+- Exception hierarchy rooted at TransitFlowException with GlobalExceptionHandler (HTML error views) and ApiExceptionHandler (ProblemDetail RFC 9457).
+- Public landing page at `/` with Bootstrap 5 layout fragment (navbar, footer, flash alerts).
+- Temporary SecurityConfig permitting public routes and static assets.
+- `.gitignore` and `README.md`.
+
+**Database migrations added**
+- `V1__baseline.sql` — Baseline migration creating `users` table.
+
+**Tests added**
+- `TransitFlowApplicationTests` — Verifies Spring Boot application context loads cleanly with H2 test profile.
+- `AppPropertiesTest` — Proves type-safe configuration properties bind default values properly.
+
+**Decisions made**
+- none
+
+**Known issues / tech debt / fixes**
+- none
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 1: Domain core and authentication (JPA joined inheritance for User, Passenger, Driver, Admin; BCrypt authentication, password reset, session form login, role dashboards).
 
 ---
 
