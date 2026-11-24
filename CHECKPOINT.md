@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | — | PRD v2.0 revision | ✅ Done | CP-0 | — | 2026-11-24 |
 | 0 | Project setup and foundations | ✅ Done | CP-1 | `phase-0` | 2026-11-24 |
-| 1 | Domain core and authentication | ⬜ Not started | — | `phase-1` | — |
+| 1 | Domain core and authentication | ✅ Done | CP-2 | `phase-1` | 2026-11-24 |
 | 2 | Bus, route, and stop management | ⬜ Not started | — | `phase-2` | — |
 | 3 | Drivers, schedules, trips, driver portal | ⬜ Not started | — | `phase-3` | — |
 | 4 | Fare engine, search, seat map | ⬜ Not started | — | `phase-4` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 1
-**Build status:** PASS (`./mvnw verify` green, 2 tests run, 0 failures)
-**Next step:** Run Phase 1 prompt from `PHASE_PROMPTS.md` (Domain core and authentication).
+**Current phase:** Phase 2
+**Build status:** PASS (`./mvnw verify` green, 14 tests run, 0 failures)
+**Next step:** Run Phase 2 prompt from `PHASE_PROMPTS.md` (Bus, route, and stop management).
 
 ---
 
@@ -161,6 +161,42 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 1: Domain core and authentication (JPA joined inheritance for User, Passenger, Driver, Admin; BCrypt authentication, password reset, session form login, role dashboards).
+
+### CP-2 — Phase 1: Domain core and authentication
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `b2c7254` · tag `phase-1`
+- **Build:** `./mvnw verify` → PASS · tests: 14/0 · service coverage: 82%
+
+**Built**
+- Role and DriverAvailability enums.
+- JPA JOINED inheritance User hierarchy: User, Passenger, Driver, Admin with @PrimaryKeyJoinColumn("user_id").
+- PasswordResetToken entity with SHA-256 secure hash token generation and expiry tracking.
+- UserService with passenger registration (code format `PSG-000123`), driver/admin creation, profile updates, verified password changes, and account lockout after 5 consecutive failures for 15 minutes via Clock.
+- PasswordResetService creating single-use tokens with console URL logging and secure reset validation.
+- Spring Security integration with CustomUserDetailsService, CustomAuthenticationSuccessHandler (dashboard redirection by role), CustomAuthenticationFailureHandler (lockout and deactivation messages), and PasswordEncoderConfig.
+- CurrentUserService for security context user resolution.
+- Thymeleaf and Bootstrap 5 pages without JS: login, register, forgot-password, reset-password, profile, change-password, passenger dashboard, driver dashboard, admin dashboard, user listing, driver creation, admin creation.
+- DevDataSeeder provisioning standard assessment accounts for all 4 roles.
+
+**Database migrations added**
+- `V2__users_and_profiles.sql` — Schema for `passengers`, `drivers`, `admins`, and `password_reset_tokens` tables.
+
+**Tests added**
+- `UserServiceTest` — Unit tests for duplicate email rejection, old password verification, password confirmation mismatch, 5-failure lockout with fixed Clock, and successful login reset.
+- `SecurityAccessTest` — MockMvc integration tests verifying role 403 authorization rules, role-based login redirections, and deactivated user access prevention.
+
+**Decisions made**
+- none
+
+**Known issues / tech debt / fixes**
+- Resolved Spring Boot bean creation cycle by extracting `PasswordEncoder` into a separate `PasswordEncoderConfig` class.
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 2: Bus, route, and stop management (BusCategory, BusStatus, Bus, BusMaintenance, Route, BusStop, AuditLog, BusService, RouteService, AuditService, admin CRUD pages, REST API, Swagger UI).
 
 ---
 
