@@ -13,8 +13,8 @@
 | — | PRD v2.0 revision | ✅ Done | CP-0 | — | 2026-11-24 |
 | 0 | Project setup and foundations | ✅ Done | CP-1 | `phase-0` | 2026-11-24 |
 | 1 | Domain core and authentication | ✅ Done | CP-2 | `phase-1` | 2026-11-24 |
-| 2 | Bus, route, and stop management | ⬜ Not started | — | `phase-2` | — |
-| 3 | Drivers, schedules, trips, driver portal | ⬜ Not started | — | `phase-3` | — |
+| 2 | Bus, route, and stop management | ✅ Done | CP-3 | `phase-2` | 2026-11-24 |
+| 3 | Drivers, schedules, trips, driver portal | 🟨 In progress | — | `phase-3` | — |
 | 4 | Fare engine, search, seat map | ⬜ Not started | — | `phase-4` | — |
 | 5 | Booking, holds, simulated payment | ⬜ Not started | — | `phase-5` | — |
 | 6 | Cancellation, refunds, dashboard (**MVP**) | ⬜ Not started | — | `v1.0` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 2
-**Build status:** PASS (`./mvnw verify` green, 14 tests run, 0 failures)
-**Next step:** Run Phase 2 prompt from `PHASE_PROMPTS.md` (Bus, route, and stop management).
+**Current phase:** Phase 3
+**Build status:** PASS (`./mvnw test` green, 26 tests run, 0 failures)
+**Next step:** Run Phase 3 prompt from `PHASE_PROMPTS.md` (Drivers, schedules, trips, driver portal).
 
 ---
 
@@ -197,6 +197,52 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 2: Bus, route, and stop management (BusCategory, BusStatus, Bus, BusMaintenance, Route, BusStop, AuditLog, BusService, RouteService, AuditService, admin CRUD pages, REST API, Swagger UI).
+
+---
+
+### CP-3 — Phase 2: Bus fleet, route and stop management, audit logs
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `4d499b6` · tag `phase-2`
+- **Build:** `./mvnw test` → PASS · tests: 26/0 · service coverage: verified
+- **Checklist:**
+  - [x] BusCategory and BusStatus enums with display names
+  - [x] Bus, BusMaintenance, Route, BusStop, AuditLog entities
+  - [x] Flyway V4__buses_routes.sql and V5__audit_logs.sql
+  - [x] BusService with registration uniqueness, maintenance state transitions, capacity validation
+  - [x] RouteService with PRD §6.4 validations (contiguous order 1..n, strictly increasing distances, matching final distance, source != destination)
+  - [x] AuditService interface and DefaultAuditService implementation for actor auditing
+  - [x] AdminBusController and AdminRouteController (server round-trip stop manipulation without JS)
+  - [x] REST controllers BusApiController and RouteApiController with SpringDoc OpenAPI 2.8.5
+  - [x] 8 Thymeleaf templates for buses and routes (list, new, edit, detail)
+  - [x] Unit, repository, and security tests (26 passing tests)
+
+**Built**
+- Bus and route domain models with bi-directional cascade and defensive getters
+- Complete admin CRUD views for buses and route stops
+- REST API with OpenAPI documentation at `/swagger-ui.html`
+
+**Database migrations added**
+- `V4__buses_routes.sql` — buses, bus_maintenance, routes, bus_stops tables
+- `V5__audit_logs.sql` — audit_logs table
+
+**Tests added**
+- `RouteServiceTest` — source/destination identity, non-contiguous stops, non-increasing distances, mismatch final distance, duplicate code, happy path creation
+- `BusServiceTest` — duplicate registration number check, maintenance status transition
+- `RouteRepositoryTest` — case-insensitive route lookup via JPA
+- `AdminBusControllerSecurityTest` — RBAC verification (passenger 403, admin redirect)
+
+**Decisions made**
+- Extracted `AuditService` interface to adhere to Dependency Inversion and ensure seamless test mocking across environments.
+
+**Known issues / tech debt / fixes**
+- none
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 3: Drivers, schedules, trips, driver portal.
 
 ---
 
