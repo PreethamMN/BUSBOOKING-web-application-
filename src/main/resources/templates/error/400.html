@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Bad Request')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container my-5 text-center">
+    <div class="py-5">
+        <h1 class="display-1 fw-bold text-danger">400</h1>
+        <h2 class="h4 text-muted mb-3">Bad Request / Invalid Data</h2>
+        <p class="lead" th:text="${message} ?: 'The request contains invalid data or violates a business rule.'">Error message</p>
+        <a th:href="@{/}" class="btn btn-primary mt-3">Back to Home</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

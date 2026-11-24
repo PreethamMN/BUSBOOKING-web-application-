@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="html_head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} != null ? ${title} + ' - TransitFlow' : 'TransitFlow - Public Transportation'">TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/custom.css}">
+    <style>
+        body { min-height: 100vh; display: flex; flex-direction: column; background-color: #f8f9fa; }
+        main { flex: 1 0 auto; }
+        footer { flex-shrink: 0; }
+        .navbar-brand { font-weight: 700; letter-spacing: -0.5px; }
+    </style>
+</head>
+<body>
+
+<header th:fragment="navbar">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" th:href="@{/}">
+                <span>🚌</span>
+                <span>TransitFlow</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <a class="nav-link text-white" th:href="@{/}">Home</a>
+                <div sec:authorize="isAnonymous()" class="d-flex gap-2">
+                    <a class="btn btn-outline-light btn-sm" th:href="@{/login}">Login</a>
+                    <a class="btn btn-light btn-sm text-primary fw-semibold" th:href="@{/register}">Register</a>
+                </div>
+                <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2 text-white">
+                    <span class="small" sec:authentication="name">User</span>
+                    <form th:action="@{/logout}" method="post" class="d-inline m-0">
+                        <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<div th:fragment="flash_messages" class="container mt-3">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}">Success message</span>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}">Error message</span>
+    </div>
+    <div th:if="${infoMessage}" class="alert alert-info alert-dismissible fade show" role="alert">
+        <span th:text="${infoMessage}">Information message</span>
+    </div>
+    <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        <span th:text="${warningMessage}">Warning message</span>
+    </div>
+</div>
+
+<footer th:fragment="footer" class="bg-dark text-white-50 py-4 mt-5">
+    <div class="container text-center">
+        <p class="mb-1 text-white fw-semibold">TransitFlow &mdash; Public Transportation Management System</p>
+        <p class="small mb-0">Built with Java 21, Spring Boot, Spring Security, Thymeleaf & Bootstrap 5</p>
+    </div>
+</footer>
+
+</body>
+</html>

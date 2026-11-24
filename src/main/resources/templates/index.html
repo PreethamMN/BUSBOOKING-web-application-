@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: html_head('Home')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="p-5 mb-4 bg-light rounded-3 shadow-sm border text-center">
+        <div class="container-fluid py-3">
+            <h1 class="display-5 fw-bold text-primary mb-3">Welcome to TransitFlow</h1>
+            <p class="col-md-8 mx-auto fs-5 text-secondary">
+                A centralized, robust public bus transportation management platform designed for passengers, drivers, and transport administrators.
+            </p>
+            <div class="d-flex justify-content-center gap-3 mt-4">
+                <a th:href="@{/login}" class="btn btn-primary btn-lg px-4 gap-3">Sign In</a>
+                <a th:href="@{/register}" class="btn btn-outline-secondary btn-lg px-4">Register as Passenger</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 py-2 row-cols-1 row-cols-lg-3">
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-primary fs-1 mb-2">🎫</div>
+                    <h4 class="card-title fw-bold">Passenger Portal</h4>
+                    <p class="card-text text-muted">
+                        Search bus routes, view real-time seat availability, hold seats, simulate payments, and manage journey history.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-primary fs-1 mb-2">🛣️</div>
+                    <h4 class="card-title fw-bold">Driver Portal</h4>
+                    <p class="card-text text-muted">
+                        View assigned daily schedules, route stops, assigned buses, and update trip status through verified transitions.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="text-primary fs-1 mb-2">⚙️</div>
+                    <h4 class="card-title fw-bold">Transport Admin</h4>
+                    <p class="card-text text-muted">
+                        Manage buses, routes, drivers, schedules, automated trip generation, fare calculation rules, and analytics.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>
