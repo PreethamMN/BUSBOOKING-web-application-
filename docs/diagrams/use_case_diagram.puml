@@ -1,0 +1,80 @@
+@startuml
+title TransitFlow - Actor Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+
+actor "Passenger" as P
+actor "Driver" as D
+actor "Transport Admin" as TA
+actor "Super Admin" as SA
+
+TA <|-- SA
+
+rectangle "TransitFlow System Boundary" {
+
+    package "Passenger Journey" {
+        usecase "Search Available Trips" as UC_Search
+        usecase "Select Seats & Hold Inventory" as UC_Hold
+        usecase "Process Payment & Checkout" as UC_Pay
+        usecase "Download E-Ticket & Receipt PDF" as UC_PDF
+        usecase "Cancel Booking & Track Refund" as UC_Cancel
+        usecase "Live Journey Tracking & Map" as UC_Track
+        usecase "Submit Feedback & 5-Star Rating" as UC_Feedback
+        usecase "File & Monitor Grievance / Complaint" as UC_Complaint
+    }
+
+    package "Driver Operations" {
+        usecase "View Assigned Duty Schedule & Trips" as UC_Duty
+        usecase "Manage Trip Lifecycle (Boarding, Depart, Complete)" as UC_Lifecycle
+        usecase "Transmit Telemetry & GPS Location" as UC_Telemetry
+        usecase "View Passenger Manifest" as UC_Manifest
+    }
+
+    package "Transport Operations Administration" {
+        usecase "Manage Fleet & Bus Maintenance" as UC_Buses
+        usecase "Manage Routes, Stops & Coordinates" as UC_Routes
+        usecase "Schedule Recurring Trip Templates" as UC_Schedules
+        usecase "Monitor Daily Operations & Booking Roster" as UC_Ops
+        usecase "Resolve Grievances & Complaints" as UC_Resolve
+        usecase "Broadcast Announcements & Travel Alerts" as UC_Broadcast
+        usecase "Generate & Export Operational CSV Reports" as UC_Reports
+    }
+
+    package "Super Admin Governance" {
+        usecase "Manage System Users & RBAC Roles" as UC_Users
+        usecase "Configure Pricing, Multipliers & Fare Rules" as UC_Fares
+        usecase "Configure Cancellation & Refund Policies" as UC_RefundRules
+        usecase "Inspect Immutable Security & Master Audit Trail" as UC_Audit
+    }
+}
+
+P --> UC_Search
+P --> UC_Hold
+P --> UC_Pay
+P --> UC_PDF
+P --> UC_Cancel
+P --> UC_Track
+P --> UC_Feedback
+P --> UC_Complaint
+
+D --> UC_Duty
+D --> UC_Lifecycle
+D --> UC_Telemetry
+D --> UC_Manifest
+
+TA --> UC_Buses
+TA --> UC_Routes
+TA --> UC_Schedules
+TA --> UC_Ops
+TA --> UC_Resolve
+TA --> UC_Broadcast
+TA --> UC_Reports
+
+SA --> UC_Users
+SA --> UC_Fares
+SA --> UC_RefundRules
+SA --> UC_Audit
+
+@enduml

@@ -21,13 +21,13 @@
 | 7 | PDF, notifications, feedback, complaints | ✅ Done | CP-8 | `phase-7` | 2026-11-24 |
 | 8 | Reports, audit log, optional Razorpay | ✅ Done | CP-9 | `v2.0` | 2026-11-24 |
 | 9 | Simulated tracking, ETA, delays | ✅ Done | CP-10 | `phase-9` | 2026-11-24 |
-| 10 | Hardening, docs, diagrams, submission | ⬜ Not started | — | `v3.0` | — |
+| 10 | Hardening, docs, diagrams, submission | ✅ Done | CP-11 | `v3.0` | 2026-11-24 |
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 10
-**Build status:** PASS (`./mvnw test` green, 183 tests run, 0 failures)
-**Next step:** Run Phase 10 prompt from `PHASE_PROMPTS.md` (Hardening, docs, diagrams, submission).
+**Current phase:** Complete (v3.0 Final Release)
+**Build status:** PASS (`./mvnw test` green, 183 tests run, 0 failures, 0 errors, 0 skipped)
+**Next step:** All phases 0 through 10 completed; full acceptance verification in `ACCEPTANCE.md`.
 
 ---
 
@@ -531,6 +531,45 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 10 prompt from `PHASE_PROMPTS.md` (Hardening, docs, diagrams, performance generator, submission).
+
+---
+
+### CP-11 — Phase 10: Hardening, Documentation, Diagrams, Submission (Final v3.0)
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit (pending) · tag `v3.0`
+- **Build:** `./mvnw -o test` → PASS · tests: 183 run, 0 failures, 0 errors, 0 skipped
+- **PRD Sections covered:** §7 (NFRs), §15 (Data Generation), §17 (Architecture & Security), §21 (Deliverables), §22 (Acceptance Criteria)
+
+**Criteria verified:**
+- [x] Security audit completed: zero `th:utext` usage, zero repository secrets, Spring Security RBAC protecting every endpoint, 5-failure login lockout verified
+- [x] High-volume performance benchmark generator (`PerformanceDataGenerator` under `--spring.profiles.active=perf`) generating 1,000 trips & 50,000 seats
+- [x] Performance optimization database indexes via Flyway migration `V13__performance_indexes.sql`
+- [x] Production seed fixtures in `DevDataSeeder`: 4 real Karnataka routes with geolocated stops, 8 buses covering all categories, 6 drivers, 4 passengers, schedules, active/departed trips, and seat maps
+- [x] PlantUML architecture diagrams in `docs/diagrams/`: `class_diagram.puml`, `use_case_diagram.puml`, `sequence_diagram.puml`, `erd.puml`
+- [x] Comprehensive documentation deliverables created:
+  - `README.md` (complete project guide, architecture, seed accounts, zero JS verification)
+  - `docs/API.md` (Swagger / OpenAPI 3.0 specification & RFC 9457 error standard)
+  - `docs/DEMO.md` (10-minute viva evaluation walkthrough script)
+  - `docs/TEST_REPORT.md` (concurrency isolation proof, test suite breakdown, JaCoCo coverage)
+  - `ACCEPTANCE.md` (auditing all 23 PRD criteria against code)
+- [x] 183 automated tests green with zero failures, zero errors, zero skipped
+
+**Built**
+- `PerformanceDataGenerator` under Spring profile `perf`
+- Database migration `V13__performance_indexes.sql`
+- Enhanced `DevDataSeeder` with complete realistic transit network
+- `docs/diagrams/class_diagram.puml`
+- `docs/diagrams/use_case_diagram.puml`
+- `docs/diagrams/sequence_diagram.puml`
+- `docs/diagrams/erd.puml`
+- `docs/API.md`
+- `docs/DEMO.md`
+- `docs/TEST_REPORT.md`
+- Expanded `README.md` and `ACCEPTANCE.md`
+
+**Next step**
+- Project build is 100% complete and verified. Ready for academic evaluation and submission.
 
 ---
 

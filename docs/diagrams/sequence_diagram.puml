@@ -1,0 +1,92 @@
+@startuml
+title TransitFlow - Complete Booking, Payment & Notification Sequence
+
+autonumber
+skinparam roundcorner 8
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+
+actor Passenger as User
+participant "PassengerBookingController" as Ctrl
+participant "FareService" as FareSvc
+participant "SeatService" as SeatSvc
+participant "BookingService" as BookSvc
+participant "PaymentGateway\n(Simulated/Razorpay)" as Gateway
+participant "ApplicationEventPublisher" as Events
+participant "NotificationEventListener" as Listener
+participant "NotificationService" as NotifSvc
+database "PostgreSQL / MySQL" as DB
+
+== Phase 1: Search & Seat Selection ==
+User -> Ctrl: GET /search?source=BLR&destination=MYS&date=2026-06-01
+Ctrl -> BookSvc: searchTrips(...)
+BookSvc -> DB: Query candidate trips & available seats
+DB --> BookSvc: List<Trip>
+BookSvc --> Ctrl: Candidate trips
+Ctrl --> User: Render trip listings & interactive seat layout
+
+== Phase 2: Optimistic Locking & Seat Hold ==
+User -> Ctrl: POST /passenger/bookings/hold (tripId, seatNumbers=["1A", "1B"])
+Ctrl -> FareSvc: calculateFare(trip, seats)
+FareSvc --> Ctrl: FareBreakdown (base + category + dynamic - discount)
+Ctrl -> SeatSvc: holdSeats(tripId, seats, holdDurationMinutes=10)
+
+activate SeatSvc
+SeatSvc -> DB: SELECT * FROM trip_seats WHERE trip_id=X AND seat_number IN (...)
+alt Any seat HELD or BOOKED
+    SeatSvc --> Ctrl: Throw SeatUnavailableException
+    Ctrl --> User: Show error "Seat already held by another passenger"
+else All seats AVAILABLE
+    SeatSvc -> DB: UPDATE trip_seats SET status='HELD', held_until=now+10m, version=version+1
+    note right of DB: Optimistic Lock (@Version) guarantees\nconcurrency isolation under high volume
+    SeatSvc -> BookSvc: createPendingBooking(...)
+    BookSvc -> DB: INSERT INTO bookings (status='PENDING_PAYMENT', hold_expires_at=...)
+    DB --> BookSvc: Booking (Ref: TF-AB12CD)
+    BookSvc --> SeatSvc: Booking
+    SeatSvc --> Ctrl: Booking
+    Ctrl --> User: Redirect to /passenger/bookings/TF-AB12CD/checkout
+end
+deactivate SeatSvc
+
+== Phase 3: Payment Verification & Confirmation ==
+User -> Ctrl: POST /passenger/bookings/TF-AB12CD/pay (paymentMethod=UPI)
+Ctrl -> BookSvc: confirmBookingWithPayment(ref, method)
+activate BookSvc
+BookSvc -> DB: SELECT * FROM bookings WHERE reference='TF-AB12CD'
+alt Hold Expired (now > hold_expires_at)
+    BookSvc --> Ctrl: Throw HoldExpiredException
+    Ctrl --> User: "Seat hold expired. Please reselect your seats."
+else Hold Active
+    BookSvc -> Gateway: charge(PaymentRequest(amount, ref, idempotencyKey))
+    Gateway --> BookSvc: PaymentResult.PaymentSuccess(payRef, amount)
+    
+    BookSvc -> DB: UPDATE trip_seats SET status='BOOKED', held_until=NULL
+    BookSvc -> DB: UPDATE bookings SET status='CONFIRMED'
+    BookSvc -> DB: INSERT INTO tickets (ticket_number=TKT-TF-AB12CD, qr_code=...)
+    BookSvc -> DB: INSERT INTO payments (status='SUCCESS', ref=payRef)
+    
+    BookSvc -> Events: publishEvent(BookingConfirmedEvent(ref, passengerId, tripId))
+    note over Events, Listener: Observer Pattern decoupled via Spring Application Events
+    
+    BookSvc --> Ctrl: Confirmed Booking
+    Ctrl --> User: Redirect to /passenger/bookings/TF-AB12CD/ticket
+end
+deactivate BookSvc
+
+== Phase 4: Asynchronous Notification Fan-Out ==
+activate Listener
+Events -> Listener: onBookingConfirmed(BookingConfirmedEvent)
+Listener -> NotifSvc: sendNotification(passengerId, "Booking Confirmed", ...)
+activate NotifSvc
+NotifSvc -> DB: INSERT INTO notifications (in-app alert)
+NotifSvc -> User: Dispatch HTML Confirmation Email (fallback simulation log)
+deactivate NotifSvc
+deactivate Listener
+
+== Phase 5: E-Ticket & Receipt PDF Generation ==
+User -> Ctrl: GET /passenger/bookings/TF-AB12CD/ticket.pdf
+Ctrl -> DB: Fetch booking, ticket, route stops
+Ctrl -> Ctrl: TicketPdfBuilder.build() (OpenPDF + ZXing QR Code)
+Ctrl --> User: Return application/pdf e-Ticket attachment
+
+@enduml

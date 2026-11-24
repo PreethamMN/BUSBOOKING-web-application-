@@ -1,0 +1,310 @@
+@startuml
+title TransitFlow - Complete Relational Database Schema (ERD)
+
+skinparam linetype ortho
+skinparam roundcorner 5
+
+entity "users" as users {
+    * id : BIGINT <<PK>>
+    --
+    full_name : VARCHAR(100)
+    email : VARCHAR(150) <<UK>>
+    password_hash : VARCHAR(255)
+    role : VARCHAR(30)
+    active : BOOLEAN
+    failed_attempts : INT
+    lock_expires_at : TIMESTAMP
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "admins" as admins {
+    * user_id : BIGINT <<PK, FK>>
+}
+
+entity "drivers" as drivers {
+    * user_id : BIGINT <<PK, FK>>
+    --
+    phone : VARCHAR(20)
+    licence_number : VARCHAR(50) <<UK>>
+    licence_expiry : DATE
+}
+
+entity "passengers" as passengers {
+    * user_id : BIGINT <<PK, FK>>
+    --
+    passenger_code : VARCHAR(50) <<UK>>
+    phone : VARCHAR(20)
+}
+
+entity "buses" as buses {
+    * id : BIGINT <<PK>>
+    --
+    registration_number : VARCHAR(30) <<UK>>
+    category : VARCHAR(30)
+    capacity : INT
+    seats_per_row : INT
+    amenities : VARCHAR(255)
+    status : VARCHAR(30)
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "bus_maintenance" as maintenance {
+    * id : BIGINT <<PK>>
+    --
+    bus_id : BIGINT <<FK>>
+    start_date : DATE
+    end_date : DATE
+    description : VARCHAR(500)
+    cost : DECIMAL(10,2)
+    created_at : TIMESTAMP
+}
+
+entity "routes" as routes {
+    * id : BIGINT <<PK>>
+    --
+    code : VARCHAR(30) <<UK>>
+    source : VARCHAR(100)
+    destination : VARCHAR(100)
+    distance_km : DECIMAL(8,2)
+    est_duration_minutes : INT
+    active : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "bus_stops" as stops {
+    * id : BIGINT <<PK>>
+    --
+    route_id : BIGINT <<FK>>
+    stop_name : VARCHAR(100)
+    stop_order : INT
+    distance_from_source_km : DECIMAL(8,2)
+    minutes_from_departure : INT
+    latitude : DOUBLE
+    longitude : DOUBLE
+}
+
+entity "schedules" as schedules {
+    * id : BIGINT <<PK>>
+    --
+    route_id : BIGINT <<FK>>
+    default_bus_id : BIGINT <<FK>>
+    default_driver_id : BIGINT <<FK>>
+    departure_time : TIME
+    days_of_week : VARCHAR(100)
+    valid_from : DATE
+    valid_to : DATE
+    active : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "trips" as trips {
+    * id : BIGINT <<PK>>
+    --
+    schedule_id : BIGINT <<FK>>
+    route_id : BIGINT <<FK>>
+    bus_id : BIGINT <<FK>>
+    driver_id : BIGINT <<FK>>
+    trip_date : DATE
+    departure_at : TIMESTAMP
+    arrival_at : TIMESTAMP
+    status : VARCHAR(20)
+    delay_notified : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "trip_seats" as trip_seats {
+    * id : BIGINT <<PK>>
+    --
+    trip_id : BIGINT <<FK>>
+    seat_number : VARCHAR(10)
+    status : VARCHAR(20)
+    held_until : TIMESTAMP
+    booking_id : BIGINT
+    version : BIGINT
+}
+
+entity "bookings" as bookings {
+    * id : BIGINT <<PK>>
+    --
+    reference : VARCHAR(30) <<UK>>
+    passenger_id : BIGINT <<FK>>
+    trip_id : BIGINT <<FK>>
+    status : VARCHAR(30)
+    total_amount : DECIMAL(10,2)
+    hold_expires_at : TIMESTAMP
+    reminder_sent : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "booking_seats" as booking_seats {
+    * id : BIGINT <<PK>>
+    --
+    booking_id : BIGINT <<FK>>
+    trip_seat_id : BIGINT <<FK>>
+    seat_number : VARCHAR(10)
+    fare : DECIMAL(10,2)
+}
+
+entity "tickets" as tickets {
+    * id : BIGINT <<PK>>
+    --
+    ticket_number : VARCHAR(50) <<UK>>
+    booking_id : BIGINT <<FK>>
+    qr_code_data : VARCHAR(500)
+    issued_at : TIMESTAMP
+}
+
+entity "payments" as payments {
+    * id : BIGINT <<PK>>
+    --
+    booking_id : BIGINT <<FK>>
+    amount : DECIMAL(10,2)
+    method : VARCHAR(30)
+    status : VARCHAR(30)
+    transaction_ref : VARCHAR(100)
+    idempotency_key : VARCHAR(100) <<UK>>
+    paid_at : TIMESTAMP
+}
+
+entity "cancellations" as cancellations {
+    * id : BIGINT <<PK>>
+    --
+    booking_id : BIGINT <<FK>>
+    reason : VARCHAR(500)
+    refund_amount : DECIMAL(10,2)
+    cancellation_fee : DECIMAL(10,2)
+    cancelled_at : TIMESTAMP
+}
+
+entity "refunds" as refunds {
+    * id : BIGINT <<PK>>
+    --
+    cancellation_id : BIGINT <<FK>>
+    booking_id : BIGINT <<FK>>
+    amount : DECIMAL(10,2)
+    status : VARCHAR(30)
+    processed_at : TIMESTAMP
+}
+
+entity "bus_locations" as bus_locations {
+    * id : BIGINT <<PK>>
+    --
+    trip_id : BIGINT <<FK>>
+    latitude : DOUBLE
+    longitude : DOUBLE
+    speed_kmh : DOUBLE
+    last_stop_order : INT
+    recorded_at : TIMESTAMP
+}
+
+entity "feedbacks" as feedbacks {
+    * id : BIGINT <<PK>>
+    --
+    booking_id : BIGINT <<FK, UK>>
+    passenger_id : BIGINT <<FK>>
+    trip_id : BIGINT <<FK>>
+    rating : INT
+    comment : VARCHAR(1000)
+    created_at : TIMESTAMP
+}
+
+entity "complaints" as complaints {
+    * id : BIGINT <<PK>>
+    --
+    booking_id : BIGINT <<FK>>
+    passenger_id : BIGINT <<FK>>
+    category : VARCHAR(50)
+    description : VARCHAR(1000)
+    status : VARCHAR(30)
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "complaint_responses" as complaint_responses {
+    * id : BIGINT <<PK>>
+    --
+    complaint_id : BIGINT <<FK>>
+    admin_id : BIGINT <<FK>>
+    response_text : VARCHAR(1000)
+    created_at : TIMESTAMP
+}
+
+entity "notifications" as notifications {
+    * id : BIGINT <<PK>>
+    --
+    user_id : BIGINT <<FK>>
+    title : VARCHAR(150)
+    message : VARCHAR(1000)
+    type : VARCHAR(50)
+    read : BOOLEAN
+    created_at : TIMESTAMP
+}
+
+entity "audit_logs" as audit_logs {
+    * id : BIGINT <<PK>>
+    --
+    actor_user_id : BIGINT
+    action : VARCHAR(100)
+    entity_type : VARCHAR(100)
+    entity_id : BIGINT
+    details : VARCHAR(1000)
+    created_at : TIMESTAMP
+}
+
+entity "fare_rules" as fare_rules {
+    * id : BIGINT <<PK>>
+    --
+    rule_name : VARCHAR(100)
+    strategy_type : VARCHAR(50)
+    multiplier : DECIMAL(4,2)
+    active : BOOLEAN
+}
+
+entity "cancellation_rules" as cancellation_rules {
+    * id : BIGINT <<PK>>
+    --
+    policy_name : VARCHAR(100)
+    hours_before_departure : INT
+    refund_percentage : DECIMAL(5,2)
+    active : BOOLEAN
+}
+
+' Relationships
+users ||--o| admins
+users ||--o| drivers
+users ||--o| passengers
+
+buses ||--o{ maintenance
+routes ||--|{ stops
+schedules }o--|| routes
+schedules }o--|| buses
+schedules }o--|| drivers
+
+trips }o--o| schedules
+trips }o--|| routes
+trips }o--|| buses
+trips }o--|| drivers
+trips ||--|{ trip_seats
+
+bookings }o--|| passengers
+bookings }o--|| trips
+bookings ||--|{ booking_seats
+booking_seats }o--|| trip_seats
+bookings ||--o| tickets
+bookings ||--o{ payments
+bookings ||--o| cancellations
+cancellations ||--o{ refunds
+
+trips ||--o{ bus_locations
+bookings ||--o| feedbacks
+bookings ||--o{ complaints
+complaints ||--o{ complaint_responses
+users ||--o{ notifications
+
+@enduml

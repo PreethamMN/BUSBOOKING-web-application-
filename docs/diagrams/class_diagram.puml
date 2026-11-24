@@ -1,0 +1,282 @@
+@startuml
+title TransitFlow - Domain Model & Design Pattern Architecture
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam roundcorner 8
+skinparam class {
+    BackgroundColor LightYellow
+    ArrowColor DarkSlateGray
+    BorderColor DarkSlateGray
+}
+
+package "Core User Hierarchy" {
+    abstract class User {
+        - Long id
+        - String fullName
+        - String email
+        - String passwordHash
+        - Role role
+        - boolean active
+        - int failedAttempts
+        - LocalDateTime lockExpiresAt
+        + boolean isLocked()
+        + abstract String dashboardPath()
+    }
+
+    class Admin {
+        + String dashboardPath()
+    }
+
+    class Driver {
+        - String phone
+        - String licenceNumber
+        - LocalDate licenceExpiry
+        + String dashboardPath()
+    }
+
+    class Passenger {
+        - String passengerCode
+        - String phone
+        + String dashboardPath()
+    }
+
+    User <|-- Admin
+    User <|-- Driver
+    User <|-- Passenger
+}
+
+package "Transport Network & Fleet" {
+    class Bus {
+        - Long id
+        - String registrationNumber
+        - BusCategory category
+        - int capacity
+        - int seatsPerRow
+        - BusStatus status
+    }
+
+    class Route {
+        - Long id
+        - String code
+        - String source
+        - String destination
+        - BigDecimal distanceKm
+        - int estDurationMinutes
+        - boolean active
+        + void addStop(BusStop stop)
+    }
+
+    class BusStop {
+        - Long id
+        - String stopName
+        - int stopOrder
+        - BigDecimal distanceFromSourceKm
+        - int minutesFromDeparture
+        - Double latitude
+        - Double longitude
+    }
+
+    class Schedule {
+        - Long id
+        - LocalTime departureTime
+        - Set<DayOfWeek> daysOfWeek
+        - LocalDate validFrom
+        - LocalDate validTo
+    }
+
+    class Trip {
+        - Long id
+        - LocalDate tripDate
+        - LocalDateTime departureAt
+        - LocalDateTime arrivalAt
+        - TripStatus status
+        - boolean delayNotified
+        + void changeStatus(TripStatus next)
+    }
+
+    class TripSeat {
+        - Long id
+        - String seatNumber
+        - SeatStatus status
+        - LocalDateTime heldUntil
+        - Long version
+        + boolean isAvailable()
+        + void hold(Long bookingId, LocalDateTime until)
+        + void release()
+        + void confirm()
+    }
+
+    Route "1" *-- "many" BusStop
+    Schedule --> Route
+    Schedule --> Bus
+    Schedule --> Driver
+    Trip --> Schedule
+    Trip --> Route
+    Trip --> Bus
+    Trip --> Driver
+    Trip "1" *-- "many" TripSeat
+}
+
+package "Booking & Payment Lifecycle" {
+    class Booking {
+        - Long id
+        - String reference
+        - BookingStatus status
+        - BigDecimal totalAmount
+        - LocalDateTime holdExpiresAt
+        - LocalDateTime createdAt
+        + boolean isHoldExpired(LocalDateTime now)
+        + void markConfirmed()
+        + void markCancelled()
+    }
+
+    class BookingSeat {
+        - Long id
+        - String seatNumber
+        - BigDecimal fare
+    }
+
+    class Ticket {
+        - Long id
+        - String ticketNumber
+        - LocalDateTime issuedAt
+    }
+
+    class Payment {
+        - Long id
+        - String transactionReference
+        - BigDecimal amount
+        - PaymentStatus status
+        - PaymentMethod paymentMethod
+    }
+
+    class Cancellation {
+        - Long id
+        - String reason
+        - BigDecimal refundAmount
+        - LocalDateTime cancelledAt
+    }
+
+    class Refund {
+        - Long id
+        - BigDecimal amount
+        - RefundStatus status
+        - LocalDateTime processedAt
+    }
+
+    Booking --> Passenger
+    Booking --> Trip
+    Booking "1" *-- "many" BookingSeat
+    Booking "1" -- "0..1" Ticket
+    Booking "1" *-- "many" Payment
+    Booking "1" -- "0..1" Cancellation
+    Cancellation "1" *-- "many" Refund
+}
+
+package "Telemetry & Intelligence" {
+    class BusLocation {
+        - Long id
+        - double latitude
+        - double longitude
+        - Double speedKmh
+        - Integer lastStopOrder
+        - LocalDateTime recordedAt
+    }
+
+    class Feedback {
+        - Long id
+        - int rating
+        - String comment
+        - LocalDateTime createdAt
+    }
+
+    class Complaint {
+        - Long id
+        - ComplaintCategory category
+        - ComplaintStatus status
+        - String description
+    }
+
+    BusLocation --> Trip
+    Feedback --> Booking
+    Feedback --> Passenger
+    Complaint --> Booking
+    Complaint --> Passenger
+}
+
+package "Design Pattern: Strategy & Decorator (Pricing)" {
+    interface FareStrategy {
+        + BigDecimal calculateFare(FareContext context)
+        + String description()
+    }
+
+    class BaseDistanceFareStrategy {
+        + BigDecimal calculateFare(FareContext context)
+    }
+
+    abstract class FareStrategyDecorator {
+        - FareStrategy delegate
+        + BigDecimal calculateFare(FareContext context)
+    }
+
+    class FestiveFareStrategy {
+        - BigDecimal multiplier
+    }
+
+    class DynamicDemandFareStrategy {
+        - BigDecimal multiplier
+    }
+
+    class ReturnTripDiscountStrategy {
+        - BigDecimal discountPercentage
+    }
+
+    FareStrategy <|.. BaseDistanceFareStrategy
+    FareStrategy <|.. FareStrategyDecorator
+    FareStrategyDecorator <|-- FestiveFareStrategy
+    FareStrategyDecorator <|-- DynamicDemandFareStrategy
+    FareStrategyDecorator <|-- ReturnTripDiscountStrategy
+    FareStrategyDecorator o-- FareStrategy
+}
+
+package "Design Pattern: Payment Strategy & Sealed Result" {
+    interface PaymentGateway {
+        + PaymentResult charge(PaymentRequest request)
+    }
+
+    class SimulatedPaymentGateway {
+        + PaymentResult charge(PaymentRequest request)
+    }
+
+    class RazorpaySandboxGateway {
+        + PaymentResult charge(PaymentRequest request)
+        + static boolean verifySignature(String payload, String sig, String secret)
+    }
+
+    PaymentGateway <|.. SimulatedPaymentGateway
+    PaymentGateway <|.. RazorpaySandboxGateway
+}
+
+package "Design Pattern: Template Method (Reporting)" {
+    abstract class AbstractReportGenerator<R> {
+        + final ReportResult<R> generate(ReportFilter filter)
+        + String renderCsv(ReportResult<R> result)
+        # abstract List<R> fetch(ReportFilter filter)
+        # List<R> transform(List<R> raw)
+        # abstract List<String> columns()
+        # abstract List<String> extractRowValues(R row)
+    }
+
+    class DailyBookingsReportGenerator
+    class RevenueReportGenerator
+    class BusUtilizationReportGenerator
+    class RoutePerformanceReportGenerator
+
+    AbstractReportGenerator <|-- DailyBookingsReportGenerator
+    AbstractReportGenerator <|-- RevenueReportGenerator
+    AbstractReportGenerator <|-- BusUtilizationReportGenerator
+    AbstractReportGenerator <|-- RoutePerformanceReportGenerator
+}
+
+@enduml
