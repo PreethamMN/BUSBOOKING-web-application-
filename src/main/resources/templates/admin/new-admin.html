@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Create Administrator')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="card-title fw-bold text-primary mb-0">Create Administrator</h3>
+                        <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm">&larr; Back to Users</a>
+                    </div>
+                    <p class="text-muted small mb-4">Super Administrator console: provisioning administrative privileges</p>
+
+                    <form th:action="@{/admin/admins/new}" th:object="${form}" method="post">
+                        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                            <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Global error</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="fullName" class="form-label">Full Name</label>
+                            <input type="text" id="fullName" th:field="*{fullName}" class="form-control" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{fullName}">Invalid full name</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" id="email" th:field="*{email}" class="form-control" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{email}">Invalid email</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="role" class="form-label">Admin Role</label>
+                            <select id="role" th:field="*{role}" class="form-select" th:errorclass="is-invalid">
+                                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">TRANSPORT_ADMIN</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{role}">Role is required</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="password" class="form-label">Initial Password (min 8 characters)</label>
+                            <input type="password" id="password" th:field="*{password}" class="form-control" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{password}">Invalid password</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2">Create Administrator</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

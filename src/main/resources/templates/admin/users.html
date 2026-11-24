@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: html_head('User Management')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">User Management</h2>
+            <p class="text-muted mb-0">System accounts, roles, and status control</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/drivers/new}" class="btn btn-outline-primary btn-sm">+ Register Driver</a>
+            <a sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/admin/admins/new}" class="btn btn-outline-success btn-sm">+ Add Admin</a>
+            <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary btn-sm">&larr; Dashboard</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Lockout Status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${users}">
+                            <td class="ps-4 fw-semibold" th:text="${u.id}">1</td>
+                            <td th:text="${u.fullName}">Name</td>
+                            <td th:text="${u.email}">email@example.com</td>
+                            <td>
+                                <span th:class="'badge ' + (${u.role.name() == 'SUPER_ADMIN'} ? 'bg-danger' : (${u.role.name() == 'TRANSPORT_ADMIN'} ? 'bg-primary' : (${u.role.name() == 'DRIVER'} ? 'bg-warning text-dark' : 'bg-info text-dark')))"
+                                      th:text="${u.role}">ROLE</span>
+                            </td>
+                            <td>
+                                <span th:if="${u.active}" class="badge bg-success">Active</span>
+                                <span th:unless="${u.active}" class="badge bg-danger">Deactivated</span>
+                            </td>
+                            <td>
+                                <span th:if="${u.lockedUntil != null}" class="badge bg-danger" th:text="'Locked until ' + ${#temporals.format(u.lockedUntil, 'HH:mm')}">Locked</span>
+                                <span th:unless="${u.lockedUntil != null}" class="badge bg-light text-muted">Normal</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <form th:if="${u.active}" th:action="@{/admin/users/{id}/deactivate(id=${u.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Deactivate</button>
+                                </form>
+                                <form th:unless="${u.active}" th:action="@{/admin/users/{id}/activate(id=${u.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Activate</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

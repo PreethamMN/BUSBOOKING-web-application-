@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Driver Portal')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">Driver Portal</h2>
+            <p class="text-muted mb-0">Welcome, <span th:text="${user.fullName}">Driver</span></p>
+        </div>
+        <div>
+            <a th:href="@{/profile}" class="btn btn-outline-secondary btn-sm">My Profile</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-secondary mb-3">Driver Info</h5>
+                    <p class="mb-1"><strong>Email:</strong> <span th:text="${user.email}">email</span></p>
+                    <p class="mb-3"><strong>Role:</strong> <span class="badge bg-warning text-dark">DRIVER</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-secondary mb-3">Assigned Trips</h5>
+                    <div class="p-4 bg-light rounded text-center text-muted">
+                        <p class="mb-0">No assigned trips for today. Assigned schedules will appear here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

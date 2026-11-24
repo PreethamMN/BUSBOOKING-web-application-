@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('My Profile')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash_messages}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="card-title fw-bold text-primary mb-0">My Profile</h3>
+                        <a th:href="@{/change-password}" class="btn btn-outline-secondary btn-sm">Change Password</a>
+                    </div>
+
+                    <div class="bg-light p-3 rounded mb-4">
+                        <div class="row g-2">
+                            <div class="col-sm-4 text-muted">Email:</div>
+                            <div class="col-sm-8 fw-semibold" th:text="${user.email}">user@example.com</div>
+                            <div class="col-sm-4 text-muted">Role:</div>
+                            <div class="col-sm-8"><span class="badge bg-primary" th:text="${user.role}">ROLE</span></div>
+                            <div class="col-sm-4 text-muted">Status:</div>
+                            <div class="col-sm-8">
+                                <span th:if="${user.active}" class="badge bg-success">Active</span>
+                                <span th:unless="${user.active}" class="badge bg-danger">Deactivated</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/profile}" th:object="${form}" method="post">
+                        <div class="mb-3">
+                            <label for="fullName" class="form-label">Full Name</label>
+                            <input type="text" id="fullName" th:field="*{fullName}" class="form-control" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{fullName}">Invalid full name</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="phone" class="form-label">Contact Phone (10 digits)</label>
+                            <input type="tel" id="phone" th:field="*{phone}" class="form-control" th:errorclass="is-invalid" placeholder="Optional phone">
+                            <div class="invalid-feedback" th:errors="*{phone}">Invalid phone number</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
