@@ -14,8 +14,8 @@
 | 0 | Project setup and foundations | ✅ Done | CP-1 | `phase-0` | 2026-11-24 |
 | 1 | Domain core and authentication | ✅ Done | CP-2 | `phase-1` | 2026-11-24 |
 | 2 | Bus, route, and stop management | ✅ Done | CP-3 | `phase-2` | 2026-11-24 |
-| 3 | Drivers, schedules, trips, driver portal | 🟨 In progress | — | `phase-3` | — |
-| 4 | Fare engine, search, seat map | ⬜ Not started | — | `phase-4` | — |
+| 3 | Drivers, schedules, trips, driver portal | ✅ Done | CP-4 | `phase-3` | 2026-11-24 |
+| 4 | Fare engine, search, seat map | 🟨 In progress | — | `phase-4` | — |
 | 5 | Booking, holds, simulated payment | ⬜ Not started | — | `phase-5` | — |
 | 6 | Cancellation, refunds, dashboard (**MVP**) | ⬜ Not started | — | `v1.0` | — |
 | 7 | PDF, notifications, feedback, complaints | ⬜ Not started | — | `phase-7` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 3
-**Build status:** PASS (`./mvnw test` green, 26 tests run, 0 failures)
-**Next step:** Run Phase 3 prompt from `PHASE_PROMPTS.md` (Drivers, schedules, trips, driver portal).
+**Current phase:** Phase 4
+**Build status:** PASS (`./mvnw test` green, 77 tests run, 0 failures)
+**Next step:** Run Phase 4 prompt from `PHASE_PROMPTS.md` (Fare engine, search, seat map).
 
 ---
 
@@ -243,6 +243,56 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 3: Drivers, schedules, trips, driver portal.
+
+---
+
+### CP-4 — Phase 3: Drivers, recurring schedules, trip generation, seat inventory, and driver portal
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `7690a8c` · tag `phase-3`
+- **Build:** `./mvnw test` → PASS · tests: 77/0 · service coverage: verified
+- **Checklist:**
+  - [x] TripStatus and SeatStatus enums with PRD §9.4 state machine transitions
+  - [x] DayOfWeekSetConverter mapping Set<DayOfWeek> for Schedule
+  - [x] Schedule, Trip, TripSeat entities with optimistic locking (@Version)
+  - [x] Flyway V6__schedules_trips_seats.sql with unique constraints (schedule_id, trip_date) and (trip_id, seat_number)
+  - [x] AssignmentValidator interface & DefaultAssignmentValidator enforcing operational bus, available driver, valid licence, and turnaround buffer overlap formula
+  - [x] SeatLayoutGenerator producing human-readable seat identifiers (1A, 1B, 1C, 1D, 2A...)
+  - [x] DriverService for availability updates, driver management, and 30-day licence expiry alerts
+  - [x] ScheduleService for recurring timetable CRUD with operational checks
+  - [x] TripGenerationService (idempotent, daily cron at 01:00 AM, dev startup trigger, manual admin trigger)
+  - [x] TripService for bus/driver swaps, cancellation, and driver status advancement
+  - [x] Admin schedule and trip management controllers and views
+  - [x] Driver portal controller and views with status advancement restricted to allowed next states
+  - [x] DriverTripApiController REST API (GET /api/driver/trips, PATCH /api/driver/trips/{id}/status)
+  - [x] Comprehensive test suites: TripStatusTransitionTest (all pairs parameterized), AssignmentValidatorTest, SeatLayoutGeneratorTest, TripGenerationServiceTest (idempotency with fixed Clock), DriverPortalSecurityTest (77 total tests passing)
+
+**Built**
+- Schedule and trip generation subsystem
+- Per-trip seat inventory with version tracking
+- Driver portal with strict ownership and state machine rules
+
+**Database migrations added**
+- `V6__schedules_trips_seats.sql` — schedules, trips, and trip_seats tables with indexes
+
+**Tests added**
+- `TripStatusTransitionTest` — exhaustive matrix test of all 36 status transitions
+- `AssignmentValidatorTest` — bus operational, driver availability, licence expiry, buffer overlaps, touching intervals, and cancelled trips ignored
+- `SeatLayoutGeneratorTest` — layout geometry generation
+- `TripGenerationServiceTest` — multi-day trip and seat batch generation and idempotency
+- `DriverPortalSecurityTest` — RBAC and ownership isolation (driver A cannot view/update driver B's trip)
+
+**Decisions made**
+- Extracted `AssignmentValidator` interface for clean dependency inversion and mockability.
+
+**Known issues / tech debt / fixes**
+- none
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 4: Fare Engine, Search, and Seat Map.
 
 ---
 
