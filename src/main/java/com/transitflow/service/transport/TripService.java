@@ -44,6 +44,7 @@ public class TripService {
     private final AppProperties appProperties;
     private final Clock clock;
     private final AuditService auditService;
+    private final com.transitflow.service.cancellation.CancellationService cancellationService;
 
     public TripService(TripRepository tripRepository,
                        TripSeatRepository tripSeatRepository,
@@ -53,7 +54,8 @@ public class TripService {
                        SeatLayoutGenerator seatLayoutGenerator,
                        AppProperties appProperties,
                        Clock clock,
-                       AuditService auditService) {
+                       AuditService auditService,
+                       @org.springframework.context.annotation.Lazy com.transitflow.service.cancellation.CancellationService cancellationService) {
         this.tripRepository = tripRepository;
         this.tripSeatRepository = tripSeatRepository;
         this.busRepository = busRepository;
@@ -63,6 +65,7 @@ public class TripService {
         this.appProperties = appProperties;
         this.clock = clock;
         this.auditService = auditService;
+        this.cancellationService = cancellationService;
     }
 
     @Transactional(readOnly = true)
@@ -172,8 +175,10 @@ public class TripService {
         trip.changeStatus(TripStatus.CANCELLED);
         Trip saved = tripRepository.save(trip);
 
-        // TODO (Phase 6): Cancel all confirmed bookings with 100% operator refund and notify passengers:
-        // cancellationService.cancelAllForTrip(trip);
+        // Cancel all confirmed bookings with 100% operator refund and notify passengers
+        if (cancellationService != null) {
+            cancellationService.cancelAllForTrip(saved);
+        }
 
         auditService.record(actorUserId, "CANCEL", "Trip", saved.getId(),
                 "Cancelled trip on route " + trip.getRoute().getCode() + ". Reason: " + reason);

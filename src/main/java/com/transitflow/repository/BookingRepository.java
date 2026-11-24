@@ -20,6 +20,32 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByPassengerIdOrderByCreatedAtDesc(Long passengerId);
 
+    List<Booking> findByTripId(Long tripId);
+
+    @Query("SELECT COUNT(b) FROM Booking b WHERE b.createdAt >= :since")
+    long countBookingsSince(@Param("since") LocalDateTime since);
+
+    @Query("SELECT new com.transitflow.dto.RouteBookingCount(r.code, CONCAT(r.source, ' -> ', r.destination), COUNT(b)) " +
+           "FROM Booking b JOIN b.trip t JOIN t.route r " +
+           "GROUP BY r.code, r.source, r.destination " +
+           "ORDER BY COUNT(b) DESC")
+    List<com.transitflow.dto.RouteBookingCount> findTopRoutes(org.springframework.data.domain.Pageable pageable);
+
+    @Query("SELECT b FROM Booking b " +
+           "JOIN FETCH b.passenger p " +
+           "JOIN FETCH b.trip t " +
+           "JOIN FETCH t.route r " +
+           "JOIN FETCH t.bus bus " +
+           "WHERE (:status IS NULL OR b.status = :status) " +
+           "AND (:routeId IS NULL OR r.id = :routeId) " +
+           "AND (:tripDate IS NULL OR t.tripDate = :tripDate) " +
+           "AND (:reference IS NULL OR LOWER(b.reference) LIKE LOWER(CONCAT('%', :reference, '%'))) " +
+           "ORDER BY b.createdAt DESC")
+    List<Booking> findAdminBookingsWithFilters(@Param("status") BookingStatus status,
+                                              @Param("routeId") Long routeId,
+                                              @Param("tripDate") java.time.LocalDate tripDate,
+                                              @Param("reference") String reference);
+
     List<Booking> findByStatusAndHoldExpiresAtBefore(BookingStatus status, LocalDateTime now);
 
     @Query("SELECT DISTINCT b FROM Booking b " +

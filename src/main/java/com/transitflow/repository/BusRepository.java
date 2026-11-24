@@ -14,5 +14,6 @@ public interface BusRepository extends JpaRepository<Bus, Long> {
     Optional<Bus> findByRegistrationNumber(String registrationNumber);
     boolean existsByRegistrationNumber(String registrationNumber);
     List<Bus> findByStatus(BusStatus status);
+    long countByStatus(BusStatus status);
     List<Bus> findByCategory(BusCategory category);
 }

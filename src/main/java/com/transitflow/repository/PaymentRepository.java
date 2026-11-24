@@ -13,7 +13,12 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByBookingId(Long bookingId);
 
+    Optional<Payment> findFirstByBookingIdAndStatus(Long bookingId, PaymentStatus status);
+
     Optional<Payment> findByIdempotencyKeyAndStatus(String idempotencyKey, PaymentStatus status);
 
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p WHERE p.status = 'SUCCESS' AND p.paidAt >= :since")
+    java.math.BigDecimal sumSuccessfulPaymentsSince(@org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
 }

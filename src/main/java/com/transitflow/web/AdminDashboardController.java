@@ -28,16 +28,21 @@ public class AdminDashboardController {
 
     private final UserService userService;
     private final CurrentUserService currentUserService;
+    private final com.transitflow.service.report.DashboardService dashboardService;
 
-    public AdminDashboardController(UserService userService, CurrentUserService currentUserService) {
+    public AdminDashboardController(UserService userService,
+                                    CurrentUserService currentUserService,
+                                    com.transitflow.service.report.DashboardService dashboardService) {
         this.userService = userService;
         this.currentUserService = currentUserService;
+        this.dashboardService = dashboardService;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
         User user = currentUserService.getRequiredCurrentUser();
         model.addAttribute("user", user);
+        model.addAttribute("metrics", dashboardService.getMetrics());
         return "admin/dashboard";
     }
 

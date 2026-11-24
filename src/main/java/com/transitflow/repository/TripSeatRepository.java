@@ -29,4 +29,10 @@ public interface TripSeatRepository extends JpaRepository<TripSeat, Long> {
 
     @Query("SELECT s.trip.id, COUNT(s) FROM TripSeat s WHERE s.trip.id IN :tripIds AND (s.status = 'AVAILABLE' OR (s.status = 'HELD' AND s.heldUntil < :now)) GROUP BY s.trip.id")
     List<Object[]> countAvailableSeatsForTrips(@Param("tripIds") Collection<Long> tripIds, @Param("now") java.time.LocalDateTime now);
+
+    @Query("SELECT COUNT(s) FROM TripSeat s WHERE s.trip.status IN ('DEPARTED', 'COMPLETED')")
+    long countSeatsOnCompletedAndDepartedTrips();
+
+    @Query("SELECT COUNT(s) FROM TripSeat s WHERE s.trip.status IN ('DEPARTED', 'COMPLETED') AND s.status = 'BOOKED'")
+    long countBookedSeatsOnCompletedAndDepartedTrips();
 }

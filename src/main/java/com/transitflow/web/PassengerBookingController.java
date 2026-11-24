@@ -44,6 +44,7 @@ public class PassengerBookingController {
     private final SeatService seatService;
     private final BookingService bookingService;
     private final FareService fareService;
+    private final com.transitflow.service.cancellation.CancellationService cancellationService;
     private final CurrentUserService currentUserService;
     private final PassengerRepository passengerRepository;
     private final Clock clock;
@@ -51,12 +52,14 @@ public class PassengerBookingController {
     public PassengerBookingController(SeatService seatService,
                                       BookingService bookingService,
                                       FareService fareService,
+                                      com.transitflow.service.cancellation.CancellationService cancellationService,
                                       CurrentUserService currentUserService,
                                       PassengerRepository passengerRepository,
                                       Clock clock) {
         this.seatService = seatService;
         this.bookingService = bookingService;
         this.fareService = fareService;
+        this.cancellationService = cancellationService;
         this.currentUserService = currentUserService;
         this.passengerRepository = passengerRepository;
         this.clock = clock;
@@ -184,6 +187,41 @@ public class PassengerBookingController {
         return "passenger/ticket";
     }
 
+    @GetMapping("/{reference}/cancel")
+    public String cancelPreview(@PathVariable String reference, Model model, RedirectAttributes ra) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            ra.addFlashAttribute("errorMessage", "Only confirmed bookings can be cancelled.");
+            return "redirect:/passenger/bookings";
+        }
+
+        try {
+            com.transitflow.service.cancellation.CancellationQuote quote = cancellationService.quote(reference, passenger);
+            model.addAttribute("booking", booking);
+            model.addAttribute("quote", quote);
+            return "passenger/cancel-preview";
+        } catch (Exception ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/passenger/bookings";
+        }
+    }
+
+    @PostMapping("/{reference}/cancel")
+    public String cancelBooking(@PathVariable String reference,
+                                @RequestParam(name = "reason", required = false) String reason,
+                                RedirectAttributes ra) {
+        Passenger passenger = getRequiredPassenger();
+        try {
+            cancellationService.cancel(reference, reason, passenger);
+            ra.addFlashAttribute("successMessage", "Booking " + reference + " cancelled successfully. Refund initiated.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/passenger/bookings";
+    }
+
     @GetMapping
     public String myBookings(Model model) {
         Passenger passenger = getRequiredPassenger();
@@ -194,12 +232,17 @@ public class PassengerBookingController {
                 .filter(b -> b.isConfirmed() && b.getTrip().getDepartureAt().isAfter(now))
                 .toList();
 
+        List<Booking> cancelledBookings = bookings.stream()
+                .filter(b -> b.getStatus() == BookingStatus.CANCELLED)
+                .toList();
+
         List<Booking> pastBookings = bookings.stream()
-                .filter(b -> !b.isConfirmed() || !b.getTrip().getDepartureAt().isAfter(now))
+                .filter(b -> b.getStatus() != BookingStatus.CANCELLED && (!b.isConfirmed() || !b.getTrip().getDepartureAt().isAfter(now)))
                 .toList();
 
         model.addAttribute("upcomingBookings", upcomingBookings);
         model.addAttribute("pastBookings", pastBookings);
+        model.addAttribute("cancelledBookings", cancelledBookings);
         model.addAttribute("allBookings", bookings);
         return "passenger/bookings";
     }

@@ -15,4 +15,6 @@ public interface DriverRepository extends JpaRepository<Driver, Long> {
     List<Driver> findByLicenceExpiryBefore(LocalDate date);
     List<Driver> findByLicenceExpiryBetween(LocalDate start, LocalDate end);
     List<Driver> findByAvailability(DriverAvailability availability);
+    long countByAvailability(DriverAvailability availability);
+    long countByLicenceExpiryBetween(LocalDate start, LocalDate end);
 }

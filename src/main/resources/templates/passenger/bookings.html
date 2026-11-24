@@ -33,7 +33,12 @@
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link fw-semibold" id="past-tab" data-bs-toggle="pill" data-bs-target="#past" type="button" role="tab">
-                Past &amp; Other Bookings <span class="badge bg-secondary ms-1" th:text="${pastBookings.size()}">0</span>
+                Completed &amp; Past <span class="badge bg-secondary ms-1" th:text="${pastBookings.size()}">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold" id="cancelled-tab" data-bs-toggle="pill" data-bs-target="#cancelled" type="button" role="tab">
+                Cancelled <span class="badge bg-danger ms-1" th:text="${cancelledBookings.size()}">0</span>
             </button>
         </li>
     </ul>
@@ -76,8 +81,11 @@
                                 </div>
                             </div>
                             <div class="col-md-3 text-md-end mt-3 mt-md-0">
-                                <a th:href="@{/passenger/bookings/{ref}/ticket(ref=${b.reference})}" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-ticket-perforated me-1"></i> View Ticket
+                                <a th:href="@{/passenger/bookings/{ref}/ticket(ref=${b.reference})}" class="btn btn-outline-primary btn-sm me-1">
+                                    <i class="bi bi-ticket-perforated me-1"></i> Ticket
+                                </a>
+                                <a th:href="@{/passenger/bookings/{ref}/cancel(ref=${b.reference})}" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1"></i> Cancel
                                 </a>
                             </div>
                         </div>
@@ -86,13 +94,13 @@
             </div>
         </div>
 
-        <!-- Past & Other Bookings Tab -->
+        <!-- Past & Completed Tab -->
         <div class="tab-pane fade" id="past" role="tabpanel">
             <div th:if="${pastBookings.isEmpty()}" class="card shadow-sm border-0 text-center py-5">
                 <div class="card-body">
                     <i class="bi bi-archive text-muted display-4 mb-3 d-block"></i>
                     <h5 class="fw-bold">No past bookings</h5>
-                    <p class="text-muted">Your completed, expired or cancelled bookings will appear here.</p>
+                    <p class="text-muted">Your completed or expired bookings will appear here.</p>
                 </div>
             </div>
 
@@ -105,7 +113,6 @@
                                 <span th:if="${b.status.name() == 'CONFIRMED'}" class="badge bg-success">COMPLETED</span>
                                 <span th:if="${b.status.name() == 'PENDING_PAYMENT'}" class="badge bg-warning text-dark">PENDING PAYMENT</span>
                                 <span th:if="${b.status.name() == 'EXPIRED'}" class="badge bg-secondary">EXPIRED</span>
-                                <span th:if="${b.status.name() == 'CANCELLED'}" class="badge bg-danger">CANCELLED</span>
                             </div>
                             <div class="fs-5 fw-bold" th:text="'₹' + ${b.totalAmount}">₹271.00</div>
                         </div>
@@ -131,6 +138,52 @@
                                 <a th:if="${b.isPendingPayment()}" th:href="@{/passenger/bookings/{ref}/checkout(ref=${b.reference})}" class="btn btn-warning btn-sm">
                                     <i class="bi bi-credit-card me-1"></i> Pay Now
                                 </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cancelled Tab -->
+        <div class="tab-pane fade" id="cancelled" role="tabpanel">
+            <div th:if="${cancelledBookings.isEmpty()}" class="card shadow-sm border-0 text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-check-circle text-muted display-4 mb-3 d-block"></i>
+                    <h5 class="fw-bold">No cancelled bookings</h5>
+                    <p class="text-muted">You have no cancelled reservations.</p>
+                </div>
+            </div>
+
+            <div th:unless="${cancelledBookings.isEmpty()}" class="d-flex flex-column gap-3">
+                <div th:each="b : ${cancelledBookings}" class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
+                            <div>
+                                <span class="badge bg-secondary font-monospace me-2" th:text="${b.reference}">TF-REF123</span>
+                                <span class="badge bg-danger">CANCELLED</span>
+                            </div>
+                            <div class="fs-5 fw-bold text-muted text-decoration-line-through" th:text="'₹' + ${b.totalAmount}">₹271.00</div>
+                        </div>
+
+                        <div class="row align-items-center">
+                            <div class="col-md-5">
+                                <h6 class="fw-bold mb-1" th:text="${b.trip.route.source + ' &rarr; ' + b.trip.route.destination}">Bangalore &rarr; Mysore</h6>
+                                <div class="text-muted small">
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    <span th:text="${b.trip.tripDate + ' at ' + #temporals.format(b.trip.departureAt, 'HH:mm')}">2026-12-01 at 08:00</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="small text-muted mb-1">Seats released:</div>
+                                <div>
+                                    <span th:each="s : ${b.bookingSeats}" class="badge bg-light text-muted border me-1" th:text="${s.seatNumber}">1A</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-md-end mt-3 mt-md-0">
+                                <span class="badge bg-info-subtle text-info border border-info px-3 py-2">
+                                    <i class="bi bi-cash me-1"></i> Refund Processing
+                                </span>
                             </div>
                         </div>
                     </div>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Cancel Booking - ' + ${booking.reference}">Cancel Booking - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 750px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="mb-4">
+        <a th:href="@{/passenger/bookings}" class="text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i> Back to My Bookings
+        </a>
+        <h2 class="fw-bold mt-2 mb-1 text-danger">Cancel Booking</h2>
+        <p class="text-muted">Review cancellation charges and estimated refund before confirming</p>
+    </div>
+
+    <!-- Booking Summary Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 fw-bold">
+            <i class="bi bi-info-circle me-2 text-primary"></i>Booking Details
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <span class="text-muted small">Booking Reference</span>
+                    <div class="fs-5 fw-bold font-monospace text-primary" th:text="${booking.reference}">TF-A98B23</div>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small">Journey</span>
+                    <div class="fw-semibold" th:text="${booking.trip.route.source + ' &rarr; ' + booking.trip.route.destination}">Bangalore &rarr; Mysore</div>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small">Scheduled Departure</span>
+                    <div class="fw-semibold" th:text="${booking.trip.tripDate + ' at ' + #temporals.format(booking.trip.departureAt, 'HH:mm')}">2026-12-01 at 08:00</div>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small">Seats</span>
+                    <div class="fw-bold">
+                        <span th:each="s : ${booking.bookingSeats}" class="badge bg-secondary me-1" th:text="${s.seatNumber}">1A</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refund Quote Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 fw-bold">
+            <i class="bi bi-cash-stack me-2 text-success"></i>Refund &amp; Fee Estimation
+        </div>
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Original Total Paid</span>
+                <span class="fw-semibold fs-5" th:text="'₹' + ${booking.totalAmount}">₹271.00</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Cancellation Fee / Deduction</span>
+                <span class="fw-semibold text-danger fs-5" th:text="'- ₹' + ${quote.chargeAmount}">- ₹27.10</span>
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fs-5 fw-bold">Net Refund Amount</span>
+                <span class="fs-3 fw-bold text-success" th:text="'₹' + ${quote.refundAmount}">₹243.90</span>
+            </div>
+
+            <div class="alert alert-info py-2 mb-0 small">
+                <i class="bi bi-shield-check me-1"></i>
+                <span th:text="${quote.reason}">24 hours or more before departure: 90% refund</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancellation Form -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <div th:if="${!quote.allowed}" class="alert alert-danger mb-0">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <strong th:text="${quote.reason}">Cancellation is not allowed for this booking.</strong>
+            </div>
+
+            <form th:if="${quote.allowed}" th:action="@{/passenger/bookings/{ref}/cancel(ref=${booking.reference})}" method="post">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Reason for Cancellation (Optional)</label>
+                    <textarea name="reason" rows="2" class="form-control" placeholder="Change of plans, travel rescheduled..."></textarea>
+                </div>
+
+                <div class="alert alert-warning small mb-4">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    <strong>Important:</strong> Once confirmed, this action cannot be undone. Your reserved seats will be immediately released back to other travelers.
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a th:href="@{/passenger/bookings}" class="btn btn-outline-secondary">Keep Booking</a>
+                    <button type="submit" class="btn btn-danger px-4 fw-bold">
+                        <i class="bi bi-x-circle me-1"></i> Confirm Cancellation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
