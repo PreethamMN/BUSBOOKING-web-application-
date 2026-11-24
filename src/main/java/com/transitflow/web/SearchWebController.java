@@ -92,7 +92,7 @@ public class SearchWebController {
         return "passenger/trip-detail";
     }
 
-    @GetMapping("/trips/{id}/seats")
+    @GetMapping({"/trips/{id}/seats", "/search/trips/{id}/seats"})
     public String seatMap(@PathVariable("id") Long id, Model model) {
         Trip trip = tripService.getRequiredTrip(id);
         FareBreakdown fareQuote = fareService.quote(trip, 1);

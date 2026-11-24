@@ -1,0 +1,206 @@
+package com.transitflow.web;
+
+import com.transitflow.domain.enums.BookingStatus;
+import com.transitflow.domain.enums.PaymentMethod;
+import com.transitflow.domain.model.Booking;
+import com.transitflow.domain.model.Passenger;
+import com.transitflow.domain.model.Payment;
+import com.transitflow.domain.model.Ticket;
+import com.transitflow.dto.PaymentForm;
+import com.transitflow.exception.ConflictException;
+import com.transitflow.exception.HoldExpiredException;
+import com.transitflow.exception.PastJourneyDateException;
+import com.transitflow.exception.SeatUnavailableException;
+import com.transitflow.exception.ValidationException;
+import com.transitflow.repository.PassengerRepository;
+import com.transitflow.service.auth.CurrentUserService;
+import com.transitflow.service.booking.BookingService;
+import com.transitflow.service.booking.SeatService;
+import com.transitflow.service.fare.FareBreakdown;
+import com.transitflow.service.fare.FareService;
+import com.transitflow.service.payment.PaymentResult;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Web controller handling the passenger booking journey:
+ * seat selection -> seat hold -> checkout -> payment simulation -> ticket view -> booking history.
+ */
+@Controller
+@RequestMapping("/passenger/bookings")
+@PreAuthorize("hasRole('PASSENGER')")
+public class PassengerBookingController {
+
+    private final SeatService seatService;
+    private final BookingService bookingService;
+    private final FareService fareService;
+    private final CurrentUserService currentUserService;
+    private final PassengerRepository passengerRepository;
+    private final Clock clock;
+
+    public PassengerBookingController(SeatService seatService,
+                                      BookingService bookingService,
+                                      FareService fareService,
+                                      CurrentUserService currentUserService,
+                                      PassengerRepository passengerRepository,
+                                      Clock clock) {
+        this.seatService = seatService;
+        this.bookingService = bookingService;
+        this.fareService = fareService;
+        this.currentUserService = currentUserService;
+        this.passengerRepository = passengerRepository;
+        this.clock = clock;
+    }
+
+    private Passenger getRequiredPassenger() {
+        Long userId = currentUserService.getRequiredCurrentUserId();
+        return passengerRepository.findById(userId)
+                .orElseThrow(() -> new ValidationException("Authenticated user is not registered as a Passenger"));
+    }
+
+    @PostMapping({"", "/hold"})
+    public String holdSeats(@RequestParam Long tripId,
+                            @RequestParam(name = "seatNumbers", required = false) List<String> seatNumbers,
+                            RedirectAttributes ra) {
+        if (seatNumbers == null || seatNumbers.isEmpty()) {
+            ra.addFlashAttribute("errorMessage", "Please select at least one seat to continue.");
+            return "redirect:/search/trips/" + tripId + "/seats";
+        }
+
+        Passenger passenger = getRequiredPassenger();
+        try {
+            Booking booking = seatService.holdSeats(tripId, seatNumbers, passenger);
+            return "redirect:/passenger/bookings/" + booking.getReference() + "/checkout";
+        } catch (ConflictException | ValidationException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/search/trips/" + tripId + "/seats";
+        }
+    }
+
+    @GetMapping("/{reference}/checkout")
+    public String checkout(@PathVariable String reference, Model model, RedirectAttributes ra) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+
+        if (booking.isConfirmed()) {
+            return "redirect:/passenger/bookings/" + reference + "/confirmation";
+        }
+        if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
+            ra.addFlashAttribute("infoMessage", "Booking reference " + reference + " has status: " + booking.getStatus());
+            return "redirect:/passenger/bookings";
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (booking.isHoldExpired(now)) {
+            ra.addFlashAttribute("errorMessage", "Seat hold expired. Please choose your seats again.");
+            return "redirect:/search/trips/" + booking.getTrip().getId() + "/seats";
+        }
+
+        FareBreakdown fareBreakdown = fareService.quote(booking.getTrip(), booking.getBookingSeats().size());
+        PaymentForm paymentForm = new PaymentForm(PaymentMethod.UPI, "SUCCESS", UUID.randomUUID().toString());
+
+        model.addAttribute("booking", booking);
+        model.addAttribute("fareBreakdown", fareBreakdown);
+        model.addAttribute("paymentForm", paymentForm);
+        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("holdExpiresAt", booking.getHoldExpiresAt());
+        return "passenger/checkout";
+    }
+
+    @PostMapping("/{reference}/pay")
+    public String pay(@PathVariable String reference,
+                      @Valid @ModelAttribute("paymentForm") PaymentForm form,
+                      BindingResult br,
+                      Model model,
+                      RedirectAttributes ra) {
+        Passenger passenger = getRequiredPassenger();
+
+        if (br.hasErrors()) {
+            Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+            FareBreakdown fareBreakdown = fareService.quote(booking.getTrip(), booking.getBookingSeats().size());
+            model.addAttribute("booking", booking);
+            model.addAttribute("fareBreakdown", fareBreakdown);
+            model.addAttribute("paymentMethods", PaymentMethod.values());
+            model.addAttribute("holdExpiresAt", booking.getHoldExpiresAt());
+            return "passenger/checkout";
+        }
+
+        try {
+            PaymentResult result = bookingService.pay(reference, form, passenger);
+            return switch (result) {
+                case PaymentResult.PaymentSuccess s -> {
+                    ra.addFlashAttribute("successMessage", "Payment of ₹" + s.amount() + " successful! Booking confirmed.");
+                    yield "redirect:/passenger/bookings/" + reference + "/confirmation";
+                }
+                case PaymentResult.PaymentFailure f -> {
+                    ra.addFlashAttribute("errorMessage", "Payment failed: " + f.reason());
+                    yield "redirect:/passenger/bookings/" + reference + "/checkout";
+                }
+                case PaymentResult.PaymentPending p -> {
+                    ra.addFlashAttribute("warningMessage", "Payment pending with gateway reference: " + p.reference());
+                    yield "redirect:/passenger/bookings/" + reference + "/checkout";
+                }
+            };
+        } catch (HoldExpiredException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/search";
+        } catch (Exception ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/passenger/bookings/" + reference + "/checkout";
+        }
+    }
+
+    @GetMapping("/{reference}/confirmation")
+    public String confirmation(@PathVariable String reference, Model model) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+        Ticket ticket = bookingService.getTicket(reference);
+
+        model.addAttribute("booking", booking);
+        model.addAttribute("ticket", ticket);
+        return "passenger/confirmation";
+    }
+
+    @GetMapping("/{reference}/ticket")
+    public String ticket(@PathVariable String reference, Model model) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+        Ticket ticket = bookingService.getTicket(reference);
+        List<Payment> payments = bookingService.listPayments(booking.getId());
+
+        model.addAttribute("booking", booking);
+        model.addAttribute("ticket", ticket);
+        model.addAttribute("payments", payments);
+        return "passenger/ticket";
+    }
+
+    @GetMapping
+    public String myBookings(Model model) {
+        Passenger passenger = getRequiredPassenger();
+        List<Booking> bookings = bookingService.listBookingsForPassenger(passenger.getId());
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Booking> upcomingBookings = bookings.stream()
+                .filter(b -> b.isConfirmed() && b.getTrip().getDepartureAt().isAfter(now))
+                .toList();
+
+        List<Booking> pastBookings = bookings.stream()
+                .filter(b -> !b.isConfirmed() || !b.getTrip().getDepartureAt().isAfter(now))
+                .toList();
+
+        model.addAttribute("upcomingBookings", upcomingBookings);
+        model.addAttribute("pastBookings", pastBookings);
+        model.addAttribute("allBookings", bookings);
+        return "passenger/bookings";
+    }
+}

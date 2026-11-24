@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Checkout - Booking ' + ${booking.reference}">Checkout - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 900px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Review &amp; Pay</h2>
+        <p class="text-muted">Booking Reference: <span class="badge bg-primary fs-6" th:text="${booking.reference}">TF-ABC123</span></p>
+    </div>
+
+    <!-- Hold countdown / expiration banner -->
+    <div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+        <i class="bi bi-clock-history fs-4 me-3"></i>
+        <div>
+            <strong>Seat Hold Active:</strong> Your selected seats are reserved until
+            <span class="badge bg-dark fs-6" th:text="${#temporals.format(holdExpiresAt, 'HH:mm')}">12:45</span>.
+            Please complete payment before the hold expires.
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Journey & Fare Summary -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-geo-alt me-2 text-primary"></i>Journey Details
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Route</span>
+                        <span class="fw-semibold" th:text="${booking.trip.route.source + ' &rarr; ' + booking.trip.route.destination}">Bangalore &rarr; Mysore</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Departure Date &amp; Time</span>
+                        <span class="fw-semibold" th:text="${booking.trip.tripDate + ' at ' + #temporals.format(booking.trip.departureAt, 'HH:mm')}">2026-12-01 at 08:00</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bus / Category</span>
+                        <span class="fw-semibold" th:text="${booking.trip.bus.registrationNumber + ' (' + booking.trip.bus.category + ')'}">KA-01-F-1001 (AC)</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Selected Seats</span>
+                        <span class="fw-bold text-primary">
+                            <span th:each="s, stat : ${booking.bookingSeats}" th:text="${s.seatNumber} + (${stat.last} ? '' : ', ')">1A, 1B</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fare Breakdown -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-receipt me-2 text-primary"></i>Fare Breakdown
+                </div>
+                <div class="card-body">
+                    <div th:each="item : ${fareBreakdown.components}" class="d-flex justify-content-between mb-2">
+                        <span class="text-muted" th:text="${item.description}">Base Fare</span>
+                        <span class="fw-semibold" th:text="'₹' + ${item.amount}">₹200.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fs-5 fw-bold">Total Amount</span>
+                        <span class="fs-4 fw-bold text-success" th:text="'₹' + ${fareBreakdown.total}">₹271.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Form -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-credit-card me-2 text-primary"></i>Payment Details
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/passenger/bookings/{ref}/pay(ref=${booking.reference})}" th:object="${paymentForm}" method="post">
+                        <input type="hidden" th:field="*{idempotencyKey}">
+
+                        <!-- Payment Method selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-uppercase text-muted">Select Payment Method</label>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="form-check p-3 border rounded" th:each="m : ${paymentMethods}">
+                                    <input class="form-check-input ms-0 me-3" type="radio" th:field="*{method}" th:value="${m}" th:id="${'method_' + m}">
+                                    <label class="form-check-label fw-semibold" th:for="${'method_' + m}" th:text="${m}">UPI</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Simulator Option (MVP testing & grading demonstration) -->
+                        <div class="mb-4 p-3 bg-light rounded border">
+                            <label class="form-label fw-bold small text-uppercase text-secondary mb-2">
+                                <i class="bi bi-gear-fill me-1"></i>Gateway Simulation Mode
+                            </label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" th:field="*{simulateOutcome}" value="SUCCESS" id="sim_success" checked>
+                                    <label class="form-check-label small fw-semibold text-success" for="sim_success">Success</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" th:field="*{simulateOutcome}" value="FAIL" id="sim_fail">
+                                    <label class="form-check-label small fw-semibold text-danger" for="sim_fail">Simulate Decline</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" th:field="*{simulateOutcome}" value="PENDING" id="sim_pending">
+                                    <label class="form-check-label small fw-semibold text-warning" for="sim_pending">Simulate Pending</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fs-5 fw-bold shadow-sm">
+                            <i class="bi bi-lock-fill me-1"></i> Pay ₹<span th:text="${booking.totalAmount}">271.00</span>
+                        </button>
+
+                        <div class="text-center mt-3">
+                            <a th:href="@{/search}" class="text-muted text-decoration-none small">
+                                <i class="bi bi-x-circle me-1"></i>Cancel &amp; Return to Search
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

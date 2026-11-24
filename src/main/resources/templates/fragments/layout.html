@@ -44,6 +44,8 @@
 
                 <!-- Passenger Navigation -->
                 <div sec:authorize="hasRole('PASSENGER')" class="d-flex align-items-center gap-2">
+                    <a class="nav-link text-white-50" th:href="@{/search}">Book Ticket</a>
+                    <a class="nav-link text-white-50" th:href="@{/passenger/bookings}">My Bookings</a>
                     <a class="nav-link text-white-50" th:href="@{/passenger/dashboard}">Dashboard</a>
                 </div>
 

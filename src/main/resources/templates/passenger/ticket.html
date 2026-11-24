@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Ticket - ' + ${ticket.ticketNumber}">TransitFlow e-Ticket</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+    <style>
+        .ticket-card {
+            border: 2px dashed #0d6efd;
+            border-radius: 12px;
+            background-color: #ffffff;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+        }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div class="no-print" th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 800px;">
+    <div class="no-print" th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="no-print d-flex justify-content-between align-items-center mb-3">
+        <a th:href="@{/passenger/bookings}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to My Bookings
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-printer me-1"></i> Print Ticket
+        </button>
+    </div>
+
+    <div class="card ticket-card shadow-sm p-4 mb-4">
+        <!-- Ticket Header -->
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fs-2">🚌</span>
+                <div>
+                    <h3 class="fw-bold mb-0 text-primary">TransitFlow</h3>
+                    <small class="text-muted">Official Passenger e-Ticket</small>
+                </div>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-success fs-6 px-3 py-2 text-uppercase">Confirmed</span>
+                <div class="small text-muted mt-1" th:text="'Issued: ' + ${#temporals.format(ticket.issuedAt, 'yyyy-MM-dd HH:mm')}">2026-12-01 08:30</div>
+            </div>
+        </div>
+
+        <!-- Ticket Body -->
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Ticket Number</span>
+                <div class="fs-5 fw-bold font-monospace text-dark" th:text="${ticket.ticketNumber}">TKT-TF-A98B23</div>
+            </div>
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Booking Reference</span>
+                <div class="fs-5 fw-bold font-monospace text-primary" th:text="${booking.reference}">TF-A98B23</div>
+            </div>
+
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Passenger</span>
+                <div class="fw-semibold fs-6" th:text="${booking.passenger.fullName}">John Doe</div>
+                <small class="text-muted" th:text="${booking.passenger.email}">john@example.com</small>
+            </div>
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Contact Phone</span>
+                <div class="fw-semibold fs-6" th:text="${booking.passenger.phoneNumber}">+91 9876543210</div>
+            </div>
+
+            <div class="col-12"><hr class="my-0"></div>
+
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Departure Route</span>
+                <div class="fs-5 fw-bold text-dark" th:text="${booking.trip.route.source + ' &rarr; ' + booking.trip.route.destination}">Bangalore &rarr; Mysore</div>
+                <div class="text-muted small" th:text="'Distance: ' + ${booking.trip.route.distanceKm} + ' km'">Distance: 145 km</div>
+            </div>
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Date &amp; Departure Time</span>
+                <div class="fs-5 fw-bold text-primary" th:text="${booking.trip.tripDate + ' at ' + #temporals.format(booking.trip.departureAt, 'HH:mm')}">2026-12-01 at 08:00</div>
+                <div class="text-muted small" th:text="'Bus: ' + ${booking.trip.bus.registrationNumber + ' (' + booking.trip.bus.category + ')'}">Bus: KA-01-F-1001 (AC)</div>
+            </div>
+
+            <div class="col-12"><hr class="my-0"></div>
+
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Assigned Seats</span>
+                <div class="fs-4 fw-bold text-primary">
+                    <span th:each="s, stat : ${booking.bookingSeats}" class="badge bg-primary me-1" th:text="${s.seatNumber}">1A</span>
+                </div>
+            </div>
+            <div class="col-sm-6">
+                <span class="text-muted small text-uppercase fw-bold">Total Fare Paid</span>
+                <div class="fs-4 fw-bold text-success" th:text="'₹' + ${booking.totalAmount}">₹271.00</div>
+                <small class="text-muted">Inclusive of taxes &amp; fees</small>
+            </div>
+        </div>
+
+        <!-- Ticket Footer Instructions -->
+        <div class="p-3 bg-light rounded text-muted small">
+            <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1"></i> Important Passenger Instructions</div>
+            <ul class="mb-0 ps-3">
+                <li>Please arrive at the boarding point at least 15 minutes before the scheduled departure time.</li>
+                <li>Carry a valid government-issued photo ID corresponding to the passenger name on this ticket.</li>
+                <li>Show this electronic ticket or a printed copy to the driver or conductor upon boarding.</li>
+            </ul>
+        </div>
+    </div>
+</main>
+
+<div class="no-print" th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
