@@ -15,8 +15,8 @@
 | 1 | Domain core and authentication | ✅ Done | CP-2 | `phase-1` | 2026-11-24 |
 | 2 | Bus, route, and stop management | ✅ Done | CP-3 | `phase-2` | 2026-11-24 |
 | 3 | Drivers, schedules, trips, driver portal | ✅ Done | CP-4 | `phase-3` | 2026-11-24 |
-| 4 | Fare engine, search, seat map | 🟨 In progress | — | `phase-4` | — |
-| 5 | Booking, holds, simulated payment | ⬜ Not started | — | `phase-5` | — |
+| 4 | Fare engine, search, seat map | ✅ Done | CP-5 | `phase-4` | 2026-11-24 |
+| 5 | Booking, holds, simulated payment | 🟨 In progress | — | `phase-5` | — |
 | 6 | Cancellation, refunds, dashboard (**MVP**) | ⬜ Not started | — | `v1.0` | — |
 | 7 | PDF, notifications, feedback, complaints | ⬜ Not started | — | `phase-7` | — |
 | 8 | Reports, audit log, optional Razorpay | ⬜ Not started | — | `v2.0` | — |
@@ -25,9 +25,9 @@
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 4
-**Build status:** PASS (`./mvnw test` green, 77 tests run, 0 failures)
-**Next step:** Run Phase 4 prompt from `PHASE_PROMPTS.md` (Fare engine, search, seat map).
+**Current phase:** Phase 5
+**Build status:** PASS (`./mvnw test` green, 92 tests run, 0 failures)
+**Next step:** Run Phase 5 prompt from `PHASE_PROMPTS.md` (Booking, seat holds, and simulated payment).
 
 ---
 
@@ -293,6 +293,52 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 
 **Next step**
 - Run Phase 4: Fare Engine, Search, and Seat Map.
+
+---
+
+### CP-5 — Phase 4: Fare calculation engine, journey search, and seat map
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `e83d25e` · tag `phase-4`
+- **Build:** `./mvnw test` → PASS · tests: 92/0 · service coverage: verified
+- **Checklist:**
+  - [x] Money utility class enforcing BigDecimal scale 2 and RoundingMode.HALF_UP
+  - [x] FareRule entity and Flyway V7__fare_rules.sql with seed rows for all BusCategories
+  - [x] Sealed FareComponent hierarchy (BaseFare, CategoryAdjustment, Fee, Discount)
+  - [x] FareStrategy interface and concrete implementations: DistanceFareStrategy, FlatFareStrategy
+  - [x] FareStrategyDecorator with ReservationFeeDecorator and DiscountDecorator
+  - [x] FareStrategyFactory choosing strategy and wrapping decorators
+  - [x] FareService and DefaultFareService quoting dynamic journeys
+  - [x] Super-admin fare rule viewing and editing interface (with audit logging)
+  - [x] SearchService with origin/dest case-insensitive search, window & category filtering, sorting (DEPARTURE, FARE, DURATION), and PastJourneyDateException
+  - [x] Public journey search page, trip details with breakdown, and pure Thymeleaf seat map grid
+  - [x] REST API TripSearchApiController (GET /api/trips/search, GET /api/trips/{id}/seats)
+  - [x] Thorough test suites: FareEngineTest (PRD worked example matching ₹271.00, discounts, min fare, all categories), SearchServiceTest, SearchWebControllerTest (92 total tests passing)
+
+**Built**
+- Strategy & Decorator pattern fare calculation engine
+- Real-time journey discovery and search filtering
+- Interactive seat map grid with aisle layout without JavaScript
+
+**Database migrations added**
+- `V7__fare_rules.sql` — fare_rules table with category rates and multipliers
+
+**Tests added**
+- `FareEngineTest` — verifies PRD §6.9 example (145km AC = ₹271.00), multiple seats, minimum fare, short distance flat rates, discounts, and category multipliers
+- `SearchServiceTest` — tests past journey rejection, filters, and multi-criteria sorting
+- `SearchWebControllerTest` — public search endpoints
+
+**Decisions made**
+- Extracted `FareService` interface to adhere to Dependency Inversion and ensure seamless test mocking across environments.
+
+**Known issues / tech debt / fixes**
+- none
+
+**Deviations from PRD**
+- none
+
+**Next step**
+- Run Phase 5: Booking, seat holds, and simulated payment.
 
 ---
 
