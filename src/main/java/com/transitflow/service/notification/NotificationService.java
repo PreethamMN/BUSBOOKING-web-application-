@@ -16,4 +16,9 @@ public interface NotificationService {
     void markAsRead(Long notificationId, Long userId);
 
     void markAllAsRead(Long userId);
+
+    /**
+     * Broadcasts an administrative announcement to a target user group (ALL_PASSENGERS, ALL_DRIVERS, ALL_USERS).
+     */
+    void broadcast(String title, String message, String audience);
 }

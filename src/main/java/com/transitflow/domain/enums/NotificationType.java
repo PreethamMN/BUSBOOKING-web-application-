@@ -5,9 +5,15 @@ package com.transitflow.domain.enums;
  */
 public enum NotificationType {
     BOOKING_CONFIRMED,
+    PAYMENT_FAILED,
     BOOKING_CANCELLED,
+    REFUND_PROCESSED,
     TRIP_CANCELLED,
     TRIP_DELAYED,
-    REFUND_PROCESSED,
+    TRIP_STATUS_CHANGED,
+    DRIVER_ASSIGNED,
+    DEPARTURE_REMINDER,
+    ADMIN_ANNOUNCEMENT,
+    PASSWORD_RESET,
     SYSTEM
 }

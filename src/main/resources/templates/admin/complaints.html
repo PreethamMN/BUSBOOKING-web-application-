@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Complaints - TransitFlow Admin</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container-fluid my-4 flex-grow-1 px-4">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0"><i class="bi bi-shield-exclamation text-danger me-2"></i>Grievance &amp; Complaint Management</h2>
+            <p class="text-muted mb-0">Track customer issues, investigate disputes, and record official resolutions</p>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <form th:action="@{/admin/complaints}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="status" class="form-label small fw-bold text-muted">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status">
+                        <option value="">All Statuses</option>
+                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == selectedStatus}">OPEN</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="category" class="form-label small fw-bold text-muted">Category</label>
+                    <select class="form-select form-select-sm" id="category" name="category">
+                        <option value="">All Categories</option>
+                        <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}" th:selected="${cat == selectedCategory}">DELAY</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-filter me-1"></i> Apply Filter
+                    </button>
+                    <a th:href="@{/admin/complaints}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Complaints Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Date</th>
+                        <th>Passenger</th>
+                        <th>Category</th>
+                        <th>Subject</th>
+                        <th>Booking Ref</th>
+                        <th>Status</th>
+                        <th>Responses</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${complaints.isEmpty()}">
+                        <td colspan="9" class="text-center py-4 text-muted">No complaints match the specified filter criteria.</td>
+                    </tr>
+                    <tr th:each="c : ${complaints}">
+                        <td class="fw-bold" th:text="'#' + ${c.id}">#1</td>
+                        <td th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy, HH:mm')}">Date</td>
+                        <td>
+                            <strong th:text="${c.passenger.fullName}">Passenger Name</strong>
+                            <div class="small text-muted" th:text="${c.passenger.email}">email</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary" th:text="${c.category}">DELAY</span>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark text-truncate" style="max-width: 250px;" th:text="${c.title}">Title</div>
+                        </td>
+                        <td>
+                            <span th:if="${c.booking != null}" class="font-monospace text-primary" th:text="${c.booking.reference}">TF-XXXXXX</span>
+                            <span th:unless="${c.booking != null}" class="text-muted">—</span>
+                        </td>
+                        <td>
+                            <span th:if="${c.status.name() == 'OPEN'}" class="badge bg-warning text-dark">OPEN</span>
+                            <span th:if="${c.status.name() == 'IN_PROGRESS'}" class="badge bg-info text-dark">IN PROGRESS</span>
+                            <span th:if="${c.status.name() == 'RESOLVED'}" class="badge bg-success">RESOLVED</span>
+                            <span th:if="${c.status.name() == 'CLOSED'}" class="badge bg-secondary">CLOSED</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border" th:text="${c.responses.size()}">0</span>
+                        </td>
+                        <td class="text-end">
+                            <a th:href="@{'/admin/complaints/' + ${c.id}}" class="btn btn-outline-primary btn-sm">
+                                Manage &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

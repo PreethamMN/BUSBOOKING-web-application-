@@ -1,6 +1,7 @@
 package com.transitflow.service.notification;
 
 import com.transitflow.domain.enums.NotificationType;
+import com.transitflow.domain.enums.Role;
 import com.transitflow.domain.model.Notification;
 import com.transitflow.domain.model.User;
 import com.transitflow.exception.AccessDeniedToResourceException;
@@ -12,10 +13,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
- * In-app notification delivery and status tracking per PRD §6.12.
+ * In-app and multi-channel notification delivery and status tracking per PRD §6.12.
  */
 @Service
 @Transactional
@@ -25,11 +27,14 @@ public class DefaultNotificationService implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final List<NotificationChannel> channels;
 
     public DefaultNotificationService(NotificationRepository notificationRepository,
-                                      UserRepository userRepository) {
+                                      UserRepository userRepository,
+                                      List<NotificationChannel> channels) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
+        this.channels = channels != null ? channels : Collections.emptyList();
     }
 
     @Override
@@ -38,9 +43,41 @@ public class DefaultNotificationService implements NotificationService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
 
         Notification notification = new Notification(user, title, message, type);
-        Notification saved = notificationRepository.save(notification);
-        log.info("Sent in-app notification to user {} (Title: {})", userId, title);
-        return saved;
+
+        // Polymorphic fan-out over all configured notification channels
+        for (NotificationChannel channel : channels) {
+            if (channel.supports(type)) {
+                try {
+                    channel.send(notification);
+                } catch (Exception ex) {
+                    log.error("Channel {} failed to deliver notification for user {}: {}",
+                            channel.getClass().getSimpleName(), userId, ex.getMessage());
+                }
+            }
+        }
+
+        return notification;
+    }
+
+    @Override
+    public void broadcast(String title, String message, String audience) {
+        List<User> targetUsers;
+        if ("ALL_PASSENGERS".equalsIgnoreCase(audience)) {
+            targetUsers = userRepository.findByRole(Role.PASSENGER);
+        } else if ("ALL_DRIVERS".equalsIgnoreCase(audience)) {
+            targetUsers = userRepository.findByRole(Role.DRIVER);
+        } else {
+            targetUsers = userRepository.findByActiveTrue();
+        }
+
+        log.info("Broadcasting announcement '{}' to {} users (Audience: {})", title, targetUsers.size(), audience);
+        for (User user : targetUsers) {
+            try {
+                sendNotification(user.getId(), title, message, NotificationType.ADMIN_ANNOUNCEMENT);
+            } catch (Exception ex) {
+                log.warn("Failed to deliver broadcast to user {}: {}", user.getId(), ex.getMessage());
+            }
+        }
     }
 
     @Override

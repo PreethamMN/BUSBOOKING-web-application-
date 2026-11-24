@@ -45,6 +45,9 @@ public class Booking {
     @Column(name = "hold_expires_at")
     private LocalDateTime holdExpiresAt;
 
+    @Column(name = "reminder_sent", nullable = false)
+    private boolean reminderSent = false;
+
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<BookingSeat> bookingSeats = new ArrayList<>();
 
@@ -95,6 +98,15 @@ public class Booking {
 
     public boolean isPendingPayment() {
         return this.status == BookingStatus.PENDING_PAYMENT;
+    }
+
+    public boolean isReminderSent() {
+        return reminderSent;
+    }
+
+    public void markReminderSent() {
+        this.reminderSent = true;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() {

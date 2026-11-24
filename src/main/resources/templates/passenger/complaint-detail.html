@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Complaint #' + ${complaint.id} + ' - TransitFlow'">Complaint Details</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-5 flex-grow-1" style="max-width: 800px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="mb-3">
+        <a th:href="@{/passenger/complaints}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Complaints
+        </a>
+    </div>
+
+    <!-- Complaint Header Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <span class="badge bg-secondary me-2" th:text="${complaint.category}">CATEGORY</span>
+                <span th:if="${complaint.status.name() == 'OPEN'}" class="badge bg-warning text-dark">OPEN</span>
+                <span th:if="${complaint.status.name() == 'IN_PROGRESS'}" class="badge bg-info text-dark">IN PROGRESS</span>
+                <span th:if="${complaint.status.name() == 'RESOLVED'}" class="badge bg-success">RESOLVED</span>
+                <span th:if="${complaint.status.name() == 'CLOSED'}" class="badge bg-secondary">CLOSED</span>
+            </div>
+            <small class="text-muted" th:text="'Filed: ' + ${#temporals.format(complaint.createdAt, 'dd MMM yyyy, HH:mm')}">Date</small>
+        </div>
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-3" th:text="${complaint.title}">Complaint Title</h4>
+            <div th:if="${complaint.booking != null}" class="alert alert-light border py-2 px-3 mb-3 small">
+                <i class="bi bi-ticket-perforated me-1 text-primary"></i>
+                Associated Booking: <strong class="font-monospace text-primary" th:text="${complaint.booking.reference}">TF-XXXXXX</strong>
+                (<span th:text="${complaint.booking.trip.route.source + ' to ' + complaint.booking.trip.route.destination}">Route</span>)
+            </div>
+            <div class="bg-light p-3 rounded">
+                <p class="mb-0 text-dark" style="white-space: pre-wrap;" th:text="${complaint.description}">Complaint description text.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Resolution & Response Thread -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-0">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-chat-dots me-2 text-primary"></i>Official Responses &amp; Updates</h5>
+        </div>
+        <div class="card-body p-4">
+            <div th:if="${complaint.responses.isEmpty()}" class="text-center py-4 text-muted">
+                <i class="bi bi-hourglass-split display-6 d-block mb-2 text-secondary"></i>
+                <p class="mb-0">No response posted yet. Our support team is actively reviewing your grievance.</p>
+            </div>
+
+            <div th:unless="${complaint.responses.isEmpty()}" class="d-flex flex-column gap-3">
+                <div th:each="r : ${complaint.responses}" class="p-3 rounded border bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="badge bg-primary me-2" th:text="${r.responderRole}">ADMIN</span>
+                            <strong th:text="${r.responder.fullName}">TransitFlow Support</strong>
+                        </div>
+                        <small class="text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy, HH:mm')}">Date</small>
+                    </div>
+                    <p class="mb-0 text-dark" style="white-space: pre-wrap;" th:text="${r.message}">Official response content.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

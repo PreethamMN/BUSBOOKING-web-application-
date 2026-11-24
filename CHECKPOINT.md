@@ -17,17 +17,17 @@
 | 3 | Drivers, schedules, trips, driver portal | ✅ Done | CP-4 | `phase-3` | 2026-11-24 |
 | 4 | Fare engine, search, seat map | ✅ Done | CP-5 | `phase-4` | 2026-11-24 |
 | 5 | Booking, holds, simulated payment | ✅ Done | CP-6 | `phase-5` | 2026-11-24 |
-| 6 | Cancellation, refunds, dashboard (**MVP**) | 🟨 In progress | — | `v1.0` | — |
-| 7 | PDF, notifications, feedback, complaints | ⬜ Not started | — | `phase-7` | — |
-| 8 | Reports, audit log, optional Razorpay | ⬜ Not started | — | `v2.0` | — |
+| 6 | Cancellation, refunds, dashboard (**MVP**) | ✅ Done | CP-7 | `v1.0` | 2026-11-24 |
+| 7 | PDF, notifications, feedback, complaints | ✅ Done | CP-8 | `phase-7` | 2026-11-24 |
+| 8 | Reports, audit log, optional Razorpay | 🟨 In progress | — | `v2.0` | — |
 | 9 | Simulated tracking, ETA, delays | ⬜ Not started | — | `phase-9` | — |
 | 10 | Hardening, docs, diagrams, submission | ⬜ Not started | — | `v3.0` | — |
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked · ⏭ Skipped (with reason)
 
-**Current phase:** Phase 6
-**Build status:** PASS (`./mvnw test` green, 104 tests run, 0 failures)
-**Next step:** Run Phase 6 prompt from `PHASE_PROMPTS.md` (Cancellation, refunds, booking history, in-app notifications, and basic dashboard).
+**Current phase:** Phase 8
+**Build status:** PASS (`./mvnw test` green, 149 tests run, 0 failures)
+**Next step:** Run Phase 8 prompt from `PHASE_PROMPTS.md` (Reports, Analytics, Audit Log, Optional Razorpay).
 
 ---
 
@@ -384,7 +384,76 @@ Copy this block for every new checkpoint and fill in every field (write "none" r
 - none
 
 **Next step**
-- Run Phase 6: Cancellation, refunds, booking history filters, in-app notifications, and admin dashboard metrics (MVP complete -> v1.0).
+- Completed Phase 6 (tagged `v1.0`).
+
+---
+
+### CP-7 — Phase 6: Cancellation, Refunds, Dashboard (MVP Complete)
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `af53b3b` · tag `v1.0`
+- **Build:** `./mvnw test` → PASS · tests: 118/0 · service coverage: verified
+- **Checklist:**
+  - [x] CancellationRule, Cancellation, Refund, Notification entities and Flyway V9 & V10 migrations
+  - [x] CancellationPolicy strategy pattern: TimeBasedCancellationPolicy (DB rules: >=24h 90%, 2-24h 50%, <2h 0%) and OperatorCancellationPolicy (100% full refund)
+  - [x] CancellationService managing quotes, cancellations, seat release, and bulk trip cancellation
+  - [x] RefundService with scheduled background processor processing pending refunds
+  - [x] NotificationService and @TransactionalEventListener(AFTER_COMMIT) listeners
+  - [x] DashboardService with aggregate JPQL queries calculating fleet, route, booking, cancellation, and revenue KPIs
+  - [x] Passenger cancellation preview, admin rules management, admin bookings list, and notification dropdown badge
+  - [x] ACCEPTANCE.md documentation validating every PRD §22 acceptance criterion
+
+**Built**
+- Full cancellation workflow with dynamic time-band policies and refund calculation
+- Automatic seat release and immediate re-booking availability
+- Scheduled refund processing
+- In-app notification center with real-time unread badges
+- Executive admin dashboard with KPI metric cards and top routes
+
+**Database migrations added**
+- `V9__cancellations_refunds.sql` — cancellation rules, cancellations, and refunds tables
+- `V10__notifications.sql` — in-app notifications table
+
+---
+
+### CP-8 — Phase 7: PDF Tickets, Notifications, Email, Feedback, Complaints (V2)
+- **Date:** 2026-11-24
+- **Status:** ✅ Done
+- **Git:** commit `HEAD` · tag `phase-7`
+- **Build:** `./mvnw test` → PASS · tests: 149/0 · service coverage: verified
+- **Checklist:**
+  - [x] OpenPDF and ZXing QR code integration with Builder Pattern (TicketPdfBuilder and PaymentReceiptPdfBuilder)
+  - [x] Secure owner-only PDF endpoints: GET /passenger/bookings/{ref}/ticket.pdf and /receipt.pdf
+  - [x] Polymorphic notification architecture over List<NotificationChannel> (InAppNotificationChannel, EmailNotificationChannel)
+  - [x] Domain events: PaymentFailedEvent, RefundProcessedEvent, TripStatusChangedEvent, DriverAssignedEvent, and listeners
+  - [x] Scheduled hourly DepartureReminderJob sending departure reminders within departureLeadHours at most once
+  - [x] Password reset email dispatch with development simulation logging
+  - [x] Admin announcement broadcast portal delivering alerts to passengers and drivers
+  - [x] Feedback domain entity and Rule 18 validation (completed journeys only, confirmed bookings only, once per booking, 1-5 stars)
+  - [x] FeedbackService.summary() demonstrating both JPQL AVG projection and Java Streams groupingBy/averagingInt
+  - [x] Complaint & ComplaintResponse entities, ComplaintCategory and ComplaintStatus state transitions
+  - [x] Passenger complaint submission/tracking and Admin grievance management with resolution responses
+  - [x] 149 passing unit and integration tests covering PDF generation, QR decoding, polymorphic channels, Rule 18 eligibility, complaint state transitions, and reminder deduplication
+
+**Built**
+- Official downloadable e-Ticket PDF with scannable QR code and journey receipt PDF
+- Multi-channel notification pipeline (in-app alerts and HTML emails with fallback simulation)
+- Scheduled automated departure reminders with database deduplication
+- Passenger feedback, 5-star ratings, and route/fleet performance analytics
+- Complete grievance and complaint lifecycle management system
+
+**Database migrations added**
+- `V11__feedback_complaints.sql` — feedbacks, complaints, complaint_responses tables, and reminder_sent tracking on bookings
+
+**Tests added**
+- `TicketPdfBuilderTest` — verifies PDF structure, headers, and ZXing QR code decoding
+- `NotificationChannelTest` — verifies polymorphic fan-out to supporting channels and broadcast
+- `FeedbackEligibilityTest` — verifies Rule 18 constraints, rating bounds, duplicate rejection, and aggregations
+- `ComplaintStateTransitionTest` — parameterized test of valid/invalid complaint state transitions and responses
+- `DepartureReminderJobTest` — verifies departure lead time filtering and at-most-once delivery
+
+**Next step**
+- Run Phase 8 prompt from `PHASE_PROMPTS.md` (Reports, Analytics, Audit Log, Optional Razorpay).
 
 ---
 

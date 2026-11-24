@@ -2,7 +2,9 @@ package com.transitflow.web;
 
 import com.transitflow.domain.enums.BookingStatus;
 import com.transitflow.domain.enums.PaymentMethod;
+import com.transitflow.domain.enums.PaymentStatus;
 import com.transitflow.domain.model.Booking;
+import com.transitflow.domain.model.BusStop;
 import com.transitflow.domain.model.Passenger;
 import com.transitflow.domain.model.Payment;
 import com.transitflow.domain.model.Ticket;
@@ -16,10 +18,16 @@ import com.transitflow.repository.PassengerRepository;
 import com.transitflow.service.auth.CurrentUserService;
 import com.transitflow.service.booking.BookingService;
 import com.transitflow.service.booking.SeatService;
+import com.transitflow.service.cancellation.CancellationService;
 import com.transitflow.service.fare.FareBreakdown;
 import com.transitflow.service.fare.FareService;
+import com.transitflow.service.pdf.PaymentReceiptPdfBuilder;
+import com.transitflow.service.pdf.TicketPdfBuilder;
 import com.transitflow.service.payment.PaymentResult;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -185,6 +193,46 @@ public class PassengerBookingController {
         model.addAttribute("ticket", ticket);
         model.addAttribute("payments", payments);
         return "passenger/ticket";
+    }
+
+    @GetMapping("/{reference}/ticket.pdf")
+    public ResponseEntity<byte[]> downloadTicketPdf(@PathVariable String reference) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+        Ticket ticket = bookingService.getTicket(reference);
+        List<BusStop> stops = booking.getTrip().getRoute().getStops();
+
+        byte[] pdfBytes = new TicketPdfBuilder()
+                .booking(booking)
+                .ticket(ticket)
+                .stops(stops)
+                .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ticket-" + reference + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
+    }
+
+    @GetMapping("/{reference}/receipt.pdf")
+    public ResponseEntity<byte[]> downloadReceiptPdf(@PathVariable String reference) {
+        Passenger passenger = getRequiredPassenger();
+        Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
+        List<Payment> payments = bookingService.listPayments(booking.getId());
+        Payment successfulPayment = payments.stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS || p.getStatus() == PaymentStatus.REFUNDED)
+                .findFirst()
+                .orElse(payments.isEmpty() ? null : payments.get(0));
+
+        byte[] pdfBytes = new PaymentReceiptPdfBuilder()
+                .booking(booking)
+                .payment(successfulPayment)
+                .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"receipt-" + reference + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 
     @GetMapping("/{reference}/cancel")

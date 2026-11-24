@@ -3,12 +3,14 @@ package com.transitflow.service.cancellation;
 import com.transitflow.domain.enums.PaymentStatus;
 import com.transitflow.domain.enums.RefundStatus;
 import com.transitflow.domain.model.Refund;
+import com.transitflow.event.RefundProcessedEvent;
 import com.transitflow.exception.ResourceNotFoundException;
 import com.transitflow.repository.PaymentRepository;
 import com.transitflow.repository.RefundRepository;
 import com.transitflow.service.report.AuditService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,15 +32,18 @@ public class DefaultRefundService implements RefundService {
     private final RefundRepository refundRepository;
     private final PaymentRepository paymentRepository;
     private final AuditService auditService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public DefaultRefundService(RefundRepository refundRepository,
                                 PaymentRepository paymentRepository,
                                 AuditService auditService,
+                                ApplicationEventPublisher eventPublisher,
                                 Clock clock) {
         this.refundRepository = refundRepository;
         this.paymentRepository = paymentRepository;
         this.auditService = auditService;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -69,6 +74,12 @@ public class DefaultRefundService implements RefundService {
 
             auditService.record(null, "PROCESS_REFUND", "Refund", refund.getId(),
                     "Processed refund ₹" + refund.getAmount() + " (Ref: " + gatewayRef + ") for booking " + refund.getBooking().getReference());
+
+            eventPublisher.publishEvent(new RefundProcessedEvent(
+                    refund.getBooking().getPassenger().getId(),
+                    refund.getBooking().getReference(),
+                    refund.getAmount()
+            ));
 
             log.info("Processed refund ID {} for booking {} (Amount: ₹{}, Ref: {})",
                     refund.getId(), refund.getBooking().getReference(), refund.getAmount(), gatewayRef);

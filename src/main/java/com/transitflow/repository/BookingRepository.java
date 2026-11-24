@@ -22,6 +22,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByTripId(Long tripId);
 
+    List<Booking> findByTripIdAndStatus(Long tripId, BookingStatus status);
+
+    @Query("SELECT b FROM Booking b " +
+           "JOIN FETCH b.passenger p " +
+           "JOIN FETCH b.trip t " +
+           "JOIN FETCH t.route r " +
+           "WHERE b.status = :status AND b.reminderSent = false " +
+           "AND t.departureAt BETWEEN :start AND :end")
+    List<Booking> findBookingsNeedingReminder(@Param("status") BookingStatus status,
+                                             @Param("start") LocalDateTime start,
+                                             @Param("end") LocalDateTime end);
+
     @Query("SELECT COUNT(b) FROM Booking b WHERE b.createdAt >= :since")
     long countBookingsSince(@Param("since") LocalDateTime since);
 

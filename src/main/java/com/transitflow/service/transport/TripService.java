@@ -7,6 +7,8 @@ import com.transitflow.domain.model.Bus;
 import com.transitflow.domain.model.Driver;
 import com.transitflow.domain.model.Trip;
 import com.transitflow.domain.model.TripSeat;
+import com.transitflow.event.DriverAssignedEvent;
+import com.transitflow.event.TripStatusChangedEvent;
 import com.transitflow.exception.AccessDeniedToResourceException;
 import com.transitflow.exception.ConflictException;
 import com.transitflow.exception.ResourceNotFoundException;
@@ -44,6 +46,7 @@ public class TripService {
     private final AppProperties appProperties;
     private final Clock clock;
     private final AuditService auditService;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final com.transitflow.service.cancellation.CancellationService cancellationService;
 
     public TripService(TripRepository tripRepository,
@@ -55,6 +58,7 @@ public class TripService {
                        AppProperties appProperties,
                        Clock clock,
                        AuditService auditService,
+                       org.springframework.context.ApplicationEventPublisher eventPublisher,
                        @org.springframework.context.annotation.Lazy com.transitflow.service.cancellation.CancellationService cancellationService) {
         this.tripRepository = tripRepository;
         this.tripSeatRepository = tripSeatRepository;
@@ -65,6 +69,7 @@ public class TripService {
         this.appProperties = appProperties;
         this.clock = clock;
         this.auditService = auditService;
+        this.eventPublisher = eventPublisher;
         this.cancellationService = cancellationService;
     }
 
@@ -159,6 +164,7 @@ public class TripService {
         Trip saved = tripRepository.save(trip);
         auditService.record(actorUserId, "REASSIGN_DRIVER", "Trip", saved.getId(),
                 "Reassigned driver from " + oldDriver.getFullName() + " to " + newDriver.getFullName());
+        eventPublisher.publishEvent(new DriverAssignedEvent(newDriverId, saved.getId(), saved.getRoute().getCode(), saved.getDepartureAt()));
         log.info("Trip {} driver reassigned to {}", tripId, newDriver.getFullName());
         return saved;
     }
@@ -172,6 +178,7 @@ public class TripService {
             throw new ValidationException("Cannot cancel trip that has already departed or completed");
         }
 
+        TripStatus previous = trip.getStatus();
         trip.changeStatus(TripStatus.CANCELLED);
         Trip saved = tripRepository.save(trip);
 
@@ -180,6 +187,7 @@ public class TripService {
             cancellationService.cancelAllForTrip(saved);
         }
 
+        eventPublisher.publishEvent(new TripStatusChangedEvent(saved.getId(), previous, TripStatus.CANCELLED, saved.getRoute().getCode()));
         auditService.record(actorUserId, "CANCEL", "Trip", saved.getId(),
                 "Cancelled trip on route " + trip.getRoute().getCode() + ". Reason: " + reason);
         log.info("Trip {} cancelled. Reason: {}", tripId, reason);
@@ -198,6 +206,7 @@ public class TripService {
         trip.changeStatus(nextStatus);
         Trip saved = tripRepository.save(trip);
 
+        eventPublisher.publishEvent(new TripStatusChangedEvent(saved.getId(), previous, nextStatus, saved.getRoute().getCode()));
         auditService.record(driverUserId, "STATUS_CHANGE", "Trip", saved.getId(),
                 "Driver " + trip.getDriver().getFullName() + " changed status from " + previous + " to " + nextStatus);
         log.info("Trip {} status advanced from {} to {} by driver {}", tripId, previous, nextStatus, driverUserId);

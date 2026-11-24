@@ -1,11 +1,13 @@
 package com.transitflow.service.auth;
 
+import com.transitflow.domain.enums.NotificationType;
 import com.transitflow.domain.model.PasswordResetToken;
 import com.transitflow.domain.model.User;
 import com.transitflow.exception.ResourceNotFoundException;
 import com.transitflow.exception.ValidationException;
 import com.transitflow.repository.PasswordResetTokenRepository;
 import com.transitflow.repository.UserRepository;
+import com.transitflow.service.notification.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,21 +36,24 @@ public class PasswordResetService {
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder,
+                                NotificationService notificationService,
                                 Clock clock) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
         this.clock = clock;
     }
 
     /**
-     * Creates a single-use, 30-minute password reset token and logs the URL to console.
+     * Creates a single-use, 30-minute password reset token and logs/emails the URL.
      */
     public String createResetToken(String email) {
         User user = userRepository.findByEmail(email)
@@ -67,6 +72,18 @@ public class PasswordResetService {
 
         String resetLink = "http://localhost:8080/reset-password?token=" + rawToken;
         log.info("PASSWORD RESET LINK generated for {}: {}", email, resetLink);
+
+        try {
+            notificationService.sendNotification(
+                    user.getId(),
+                    "Password Reset Request",
+                    "We received a request to reset your password. Please click or open the link below to set a new password (valid for " +
+                            TOKEN_EXPIRY_MINUTES + " minutes):\n\n" + resetLink,
+                    NotificationType.PASSWORD_RESET
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to dispatch password reset email to {}: {}", email, ex.getMessage());
+        }
 
         return rawToken;
     }

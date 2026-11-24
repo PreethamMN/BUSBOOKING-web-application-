@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Grievances & Complaints - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-5 flex-grow-1">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="row g-4">
+        <!-- Left: Submit New Complaint -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-exclamation-octagon me-2"></i>Lodge a Complaint</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/passenger/complaints}" th:object="${complaintForm}" method="post">
+                        <div class="mb-3">
+                            <label for="category" class="form-label fw-bold">Issue Category *</label>
+                            <select class="form-select" id="category" th:field="*{category}">
+                                <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}">DELAY</option>
+                            </select>
+                            <div th:if="${#fields.hasErrors('category')}" class="text-danger small mt-1" th:errors="*{category}">Category error</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bookingRef" class="form-label fw-bold">Booking Reference (Optional)</label>
+                            <input type="text" class="form-control font-monospace" id="bookingRef" th:field="*{bookingReference}" placeholder="e.g. TF-XXXXXX">
+                            <small class="text-muted">Include your booking reference if your issue relates to a specific journey.</small>
+                            <div th:if="${#fields.hasErrors('bookingReference')}" class="text-danger small mt-1" th:errors="*{bookingReference}">Ref error</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-bold">Subject / Title *</label>
+                            <input type="text" class="form-control" id="title" th:field="*{title}" placeholder="Brief summary of the issue">
+                            <div th:if="${#fields.hasErrors('title')}" class="text-danger small mt-1" th:errors="*{title}">Title error</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-bold">Detailed Description *</label>
+                            <textarea class="form-control" id="description" th:field="*{description}" rows="5" placeholder="Please describe what happened, including date, bus, and specific circumstances..."></textarea>
+                            <div th:if="${#fields.hasErrors('description')}" class="text-danger small mt-1" th:errors="*{description}">Description error</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger w-100 fw-bold py-2">
+                            <i class="bi bi-send me-1"></i> Submit Complaint
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: My Complaints History -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-card-checklist me-2 text-primary"></i>My Complaints History</h5>
+                    <span class="badge bg-secondary" th:text="${complaints.size() + ' Total'}">0 Total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${complaints.isEmpty()}" class="text-center py-5">
+                        <i class="bi bi-emoji-smile text-muted display-4 d-block mb-2"></i>
+                        <h6 class="fw-bold">No complaints lodged</h6>
+                        <p class="text-muted small">You haven't filed any complaints. We hope you enjoy smooth journeys!</p>
+                    </div>
+
+                    <div th:unless="${complaints.isEmpty()}" class="list-group list-group-flush">
+                        <div th:each="c : ${complaints}" class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <span class="badge bg-light text-dark border me-1" th:text="${c.category}">CATEGORY</span>
+                                    <span th:if="${c.status.name() == 'OPEN'}" class="badge bg-warning text-dark">OPEN</span>
+                                    <span th:if="${c.status.name() == 'IN_PROGRESS'}" class="badge bg-info text-dark">IN PROGRESS</span>
+                                    <span th:if="${c.status.name() == 'RESOLVED'}" class="badge bg-success">RESOLVED</span>
+                                    <span th:if="${c.status.name() == 'CLOSED'}" class="badge bg-secondary">CLOSED</span>
+                                </div>
+                                <small class="text-muted" th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy, HH:mm')}">Date</small>
+                            </div>
+
+                            <h6 class="fw-bold mb-1">
+                                <a th:href="@{'/passenger/complaints/' + ${c.id}}" class="text-decoration-none text-dark" th:text="${c.title}">Title</a>
+                            </h6>
+                            <p class="text-muted small text-truncate mb-2" th:text="${c.description}">Description preview</p>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <span th:if="${c.booking != null}" class="font-monospace text-primary me-2" th:text="'Ref: ' + ${c.booking.reference}">TF-XXXXXX</span>
+                                    <span th:text="${c.responses.size() + ' response(s)'}">0 response(s)</span>
+                                </small>
+                                <a th:href="@{'/passenger/complaints/' + ${c.id}}" class="btn btn-outline-primary btn-sm">
+                                    View Details &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

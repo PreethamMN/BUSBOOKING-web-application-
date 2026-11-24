@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Journey Feedback - TransitFlow</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-5 flex-grow-1" style="max-width: 600px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-success text-white py-3">
+            <h4 class="mb-0 fw-bold"><i class="bi bi-check-circle-fill me-2"></i>Feedback Submitted</h4>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted">You have already submitted feedback for this completed journey.</p>
+
+            <div class="border rounded p-3 mb-3 bg-light">
+                <div class="mb-2">
+                    <span class="text-muted small">Booking Reference:</span>
+                    <strong class="font-monospace text-primary ms-1" th:text="${booking.reference}">TF-XXXXXX</strong>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted small">Your Rating:</span>
+                    <span class="ms-2 fs-5">
+                        <span th:each="i : ${#numbers.sequence(1, feedback.rating)}">
+                            <i class="bi bi-star-fill text-warning"></i>
+                        </span>
+                        <span th:text="' (' + ${feedback.rating} + ' / 5)'"> (5 / 5)</span>
+                    </span>
+                </div>
+                <div class="mb-2" th:if="${feedback.comment != null and !feedback.comment.isEmpty()}">
+                    <span class="text-muted small d-block">Your Comments:</span>
+                    <p class="mb-0 fst-italic mt-1" th:text="${feedback.comment}">Great journey!</p>
+                </div>
+                <div class="text-muted small mt-2">
+                    Submitted on: <span th:text="${#temporals.format(feedback.createdAt, 'dd MMM yyyy, HH:mm')}">Date</span>
+                </div>
+            </div>
+
+            <a th:href="@{/passenger/bookings}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i> Back to My Bookings
+            </a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

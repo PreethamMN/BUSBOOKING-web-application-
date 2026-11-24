@@ -9,6 +9,7 @@ import com.transitflow.domain.model.Payment;
 import com.transitflow.domain.model.Ticket;
 import com.transitflow.dto.PaymentForm;
 import com.transitflow.event.BookingConfirmedEvent;
+import com.transitflow.event.PaymentFailedEvent;
 import com.transitflow.exception.AccessDeniedToResourceException;
 import com.transitflow.exception.HoldExpiredException;
 import com.transitflow.exception.ResourceNotFoundException;
@@ -123,6 +124,7 @@ public class DefaultBookingService implements BookingService {
             case PaymentResult.PaymentFailure(String reason) -> {
                 Payment payment = new Payment(booking, booking.getTotalAmount(), form.method(), PaymentStatus.FAILED, null, form.idempotencyKey(), null);
                 paymentRepository.save(payment);
+                eventPublisher.publishEvent(new PaymentFailedEvent(passenger.getId(), booking.getReference(), reason));
                 auditService.record(passenger.getId(), "PAYMENT_FAILED", "Booking", booking.getId(),
                         "Payment failed: " + reason);
                 log.warn("Payment failed for booking {}: {}", booking.getReference(), reason);

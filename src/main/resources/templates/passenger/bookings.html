@@ -132,6 +132,9 @@
                                 </div>
                             </div>
                             <div class="col-md-3 text-md-end mt-3 mt-md-0">
+                                <a th:if="${b.isConfirmed()}" th:href="@{'/passenger/bookings/' + ${b.reference} + '/feedback'}" class="btn btn-outline-warning btn-sm me-1">
+                                    <i class="bi bi-star-fill me-1"></i> Rate
+                                </a>
                                 <a th:if="${b.isConfirmed()}" th:href="@{/passenger/bookings/{ref}/ticket(ref=${b.reference})}" class="btn btn-outline-secondary btn-sm">
                                     <i class="bi bi-ticket-perforated me-1"></i> Ticket
                                 </a>

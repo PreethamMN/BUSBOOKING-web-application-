@@ -30,6 +30,9 @@
                 <div sec:authorize="hasAnyRole('SUPER_ADMIN', 'TRANSPORT_ADMIN')" class="d-flex align-items-center gap-2">
                     <a class="nav-link text-white-50" th:href="@{/admin/dashboard}">Dashboard</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/bookings}">Bookings</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/feedback}">Ratings</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/complaints}">Complaints</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/announcements}">Announcements</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/routes}">Routes</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/buses}">Buses</a>
                     <a class="nav-link text-white-50" th:href="@{/admin/schedules}">Schedules</a>
@@ -48,6 +51,7 @@
                 <div sec:authorize="hasRole('PASSENGER')" class="d-flex align-items-center gap-2">
                     <a class="nav-link text-white-50" th:href="@{/search}">Book Ticket</a>
                     <a class="nav-link text-white-50" th:href="@{/passenger/bookings}">My Bookings</a>
+                    <a class="nav-link text-white-50" th:href="@{/passenger/complaints}">Complaints</a>
                     <a class="nav-link text-white-50" th:href="@{/passenger/dashboard}">Dashboard</a>
                 </div>
 

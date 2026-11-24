@@ -27,9 +27,17 @@
         <a th:href="@{/passenger/bookings}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left me-1"></i> Back to My Bookings
         </a>
-        <button onclick="window.print()" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-printer me-1"></i> Print Ticket
-        </button>
+        <div class="d-flex gap-2">
+            <a th:href="@{'/passenger/bookings/' + ${booking.reference} + '/ticket.pdf'}" class="btn btn-primary btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Ticket
+            </a>
+            <a th:href="@{'/passenger/bookings/' + ${booking.reference} + '/receipt.pdf'}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-receipt me-1"></i> Download Receipt
+            </a>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
 
     <div class="card ticket-card shadow-sm p-4 mb-4">
