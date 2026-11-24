@@ -62,7 +62,7 @@ public class SecurityConfig {
                     "/api/routes"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasAnyRole("SUPER_ADMIN", "TRANSPORT_ADMIN")
-                .requestMatchers("/driver/**").hasRole("DRIVER")
+                .requestMatchers("/driver/**", "/api/driver/**").hasRole("DRIVER")
                 .requestMatchers("/passenger/**").hasRole("PASSENGER")
                 .anyRequest().authenticated()
             )

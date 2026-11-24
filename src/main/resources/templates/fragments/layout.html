@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${title} != null ? ${title} + ' - TransitFlow' : 'TransitFlow - Public Transportation'">TransitFlow</title>
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
     <link rel="stylesheet" th:href="@{/css/custom.css}">
     <style>
         body { min-height: 100vh; display: flex; flex-direction: column; background-color: #f8f9fa; }
@@ -24,12 +25,35 @@
             </a>
             <div class="d-flex align-items-center gap-3">
                 <a class="nav-link text-white" th:href="@{/}">Home</a>
+
+                <!-- Admin Navigation -->
+                <div sec:authorize="hasAnyRole('SUPER_ADMIN', 'TRANSPORT_ADMIN')" class="d-flex align-items-center gap-2">
+                    <a class="nav-link text-white-50" th:href="@{/admin/dashboard}">Dashboard</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/routes}">Routes</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/buses}">Buses</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/schedules}">Schedules</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/trips}">Trips</a>
+                    <a class="nav-link text-white-50" th:href="@{/admin/users}">Users</a>
+                </div>
+
+                <!-- Driver Navigation -->
+                <div sec:authorize="hasRole('DRIVER')" class="d-flex align-items-center gap-2">
+                    <a class="nav-link text-white-50" th:href="@{/driver/dashboard}">Dashboard</a>
+                    <a class="nav-link text-white-50" th:href="@{/driver/trips}">My Trips</a>
+                </div>
+
+                <!-- Passenger Navigation -->
+                <div sec:authorize="hasRole('PASSENGER')" class="d-flex align-items-center gap-2">
+                    <a class="nav-link text-white-50" th:href="@{/passenger/dashboard}">Dashboard</a>
+                </div>
+
+                <!-- Auth Buttons -->
                 <div sec:authorize="isAnonymous()" class="d-flex gap-2">
                     <a class="btn btn-outline-light btn-sm" th:href="@{/login}">Login</a>
                     <a class="btn btn-light btn-sm text-primary fw-semibold" th:href="@{/register}">Register</a>
                 </div>
                 <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2 text-white">
-                    <span class="small" sec:authentication="name">User</span>
+                    <a th:href="@{/profile}" class="text-white text-decoration-none small" sec:authentication="name">User</a>
                     <form th:action="@{/logout}" method="post" class="d-inline m-0">
                         <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
                     </form>

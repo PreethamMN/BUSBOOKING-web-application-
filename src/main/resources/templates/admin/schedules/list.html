@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Schedules Management - TransitFlow Admin</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">Recurring Schedules</h2>
+            <p class="text-muted">Master operational timetables for daily and weekly recurring routes</p>
+        </div>
+        <div class="d-flex gap-2">
+            <form th:action="@{/admin/schedules/generate}" method="post">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-repeat me-1"></i> Generate Trips Now
+                </button>
+            </form>
+            <a th:href="@{/admin/schedules/new}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> New Schedule
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">ID</th>
+                        <th>Route</th>
+                        <th>Departure</th>
+                        <th>Days of Week</th>
+                        <th>Default Bus</th>
+                        <th>Default Driver</th>
+                        <th>Validity Period</th>
+                        <th>Status</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="schedule : ${schedules}">
+                        <td class="ps-3 fw-bold" th:text="'#' + ${schedule.id}">#1</td>
+                        <td>
+                            <div class="fw-semibold" th:text="${schedule.route.code}">RT-BLR-MYS</div>
+                            <small class="text-muted" th:text="${schedule.route.source + ' &rarr; ' + schedule.route.destination}">Bangalore &rarr; Mysore</small>
+                        </td>
+                        <td class="fw-bold text-primary" th:text="${#temporals.format(schedule.departureTime, 'HH:mm')}">08:00</td>
+                        <td>
+                            <span th:each="day : ${schedule.daysOfWeek}" class="badge bg-secondary me-1" th:text="${#strings.substring(day.name(), 0, 3)}">MON</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border" th:text="${schedule.defaultBus.registrationNumber}">KA-01-F-1234</span>
+                            <small class="d-block text-muted" th:text="${schedule.defaultBus.category}">AC</small>
+                        </td>
+                        <td>
+                            <div th:text="${schedule.defaultDriver.fullName}">John Driver</div>
+                            <small class="text-muted" th:text="'Licence: ' + ${schedule.defaultDriver.licenceNumber}">DL-123</small>
+                        </td>
+                        <td>
+                            <small class="text-muted" th:text="${schedule.validFrom + ' to ' + schedule.validTo}">2026-01-01 to 2026-12-31</small>
+                        </td>
+                        <td>
+                            <span th:if="${schedule.active}" class="badge bg-success">Active</span>
+                            <span th:unless="${schedule.active}" class="badge bg-secondary">Inactive</span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="btn-group">
+                                <a th:href="@{/admin/schedules/{id}/edit(id=${schedule.id})}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form th:if="${schedule.active}" th:action="@{/admin/schedules/{id}/deactivate(id=${schedule.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger ms-1">Deactivate</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(schedules)}">
+                        <td colspan="9" class="text-center py-4 text-muted">No schedules found. Create one to begin generating journeys.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

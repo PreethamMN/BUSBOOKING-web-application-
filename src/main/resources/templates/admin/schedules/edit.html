@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Schedule - TransitFlow Admin</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css}">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main class="container my-4 flex-grow-1" style="max-width: 800px;">
+    <div th:replace="~{fragments/flash_messages :: flash_messages}"></div>
+
+    <div class="mb-4">
+        <a th:href="@{/admin/schedules}" class="text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i> Back to Schedules
+        </a>
+        <h2 class="fw-bold mt-2" th:text="'Edit Schedule #' + ${schedule.id}">Edit Schedule #1</h2>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <form th:action="@{/admin/schedules/{id}/edit(id=${schedule.id})}" th:object="${form}" method="post">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+                    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="mb-0"></p>
+                </div>
+
+                <div class="mb-3">
+                    <label for="routeId" class="form-label fw-semibold">Route</label>
+                    <select id="routeId" th:field="*{routeId}" class="form-select" th:errorclass="is-invalid">
+                        <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.code + ' (' + r.source + ' &rarr; ' + r.destination + ')'}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{routeId}"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="defaultBusId" class="form-label fw-semibold">Default Bus</label>
+                        <select id="defaultBusId" th:field="*{defaultBusId}" class="form-select" th:errorclass="is-invalid">
+                            <option th:each="b : ${buses}" th:value="${b.id}" th:text="${b.registrationNumber + ' (' + b.category.displayName + ')'}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{defaultBusId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="defaultDriverId" class="form-label fw-semibold">Default Driver</label>
+                        <select id="defaultDriverId" th:field="*{defaultDriverId}" class="form-select" th:errorclass="is-invalid">
+                            <option th:each="d : ${drivers}" th:value="${d.id}" th:text="${d.fullName + ' (' + d.availability + ')'}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{defaultDriverId}"></div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="departureTime" class="form-label fw-semibold">Departure Time</label>
+                        <input type="time" id="departureTime" th:field="*{departureTime}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{departureTime}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="validFrom" class="form-label fw-semibold">Valid From</label>
+                        <input type="date" id="validFrom" th:field="*{validFrom}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{validFrom}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="validTo" class="form-label fw-semibold">Valid To</label>
+                        <input type="date" id="validTo" th:field="*{validTo}" class="form-control" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{validTo}"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold d-block">Operating Days</label>
+                    <div class="btn-group flex-wrap" role="group">
+                        <div th:each="day : ${allDaysOfWeek}" class="form-check form-check-inline me-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{daysOfWeek}" th:value="${day}" th:id="${'day_' + day}">
+                            <label class="form-check-label" th:for="${'day_' + day}" th:text="${day.name()}">MONDAY</label>
+                        </div>
+                    </div>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('daysOfWeek')}" th:errors="*{daysOfWeek}"></div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/admin/schedules}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
