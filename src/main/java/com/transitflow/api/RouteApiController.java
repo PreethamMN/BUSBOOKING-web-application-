@@ -2,6 +2,7 @@ package com.transitflow.api;
 
 import com.transitflow.domain.model.Route;
 import com.transitflow.dto.RouteForm;
+import com.transitflow.dto.RouteResponse;
 import com.transitflow.service.auth.CurrentUserService;
 import com.transitflow.service.transport.RouteService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,20 +35,25 @@ public class RouteApiController {
 
     @GetMapping
     @Operation(summary = "List all active routes or search by source/destination")
-    public ResponseEntity<List<Route>> listRoutes(@RequestParam(value = "source", required = false) String source,
-                                                  @RequestParam(value = "destination", required = false) String destination) {
-        if (source != null && destination != null) {
-            return ResponseEntity.ok(routeService.searchRoutes(source, destination));
-        }
-        return ResponseEntity.ok(routeService.listActiveRoutes());
+    public ResponseEntity<List<RouteResponse>> listRoutes(@RequestParam(value = "source", required = false) String source,
+                                                          @RequestParam(value = "destination", required = false) String destination) {
+        List<Route> routes = (source != null && destination != null)
+                ? routeService.searchRoutes(source, destination)
+                : routeService.listActiveRoutes();
+
+        List<RouteResponse> response = routes.stream()
+                .map(RouteResponse::fromEntity)
+                .toList();
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'TRANSPORT_ADMIN')")
     @Operation(summary = "Create route with ordered stops (Admin only)")
-    public ResponseEntity<Route> createRoute(@Valid @RequestBody RouteForm form) {
+    public ResponseEntity<RouteResponse> createRoute(@Valid @RequestBody RouteForm form) {
         Long actorId = currentUserService.getRequiredCurrentUserId();
         Route created = routeService.createRoute(form, actorId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(RouteResponse.fromEntity(created));
     }
 }

@@ -11,6 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface DriverRepository extends JpaRepository<Driver, Long> {
+    Optional<Driver> findByEmail(String email);
     Optional<Driver> findByLicenceNumber(String licenceNumber);
     List<Driver> findByLicenceExpiryBefore(LocalDate date);
     List<Driver> findByLicenceExpiryBetween(LocalDate start, LocalDate end);

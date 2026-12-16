@@ -63,6 +63,8 @@ public class SearchWebController {
         model.addAttribute("selectedCategory", category);
         model.addAttribute("selectedWindow", window);
         model.addAttribute("selectedSort", sort != null ? sort : SearchSort.DEPARTURE);
+        model.addAttribute("activeRoutes", routeService.listActiveRoutes());
+        model.addAttribute("availableLocations", routeService.listKnownLocations());
 
         if (source != null && !source.isBlank() && destination != null && !destination.isBlank() && date != null) {
             try {
@@ -70,6 +72,12 @@ public class SearchWebController {
                 List<TripSearchResult> results = searchService.search(request);
                 model.addAttribute("results", results);
                 model.addAttribute("searched", true);
+
+                if (results.isEmpty()) {
+                    model.addAttribute("matchingRoutes", routeService.searchRoutes(source, destination));
+                    searchService.findNextAvailableDate(source, destination, date)
+                            .ifPresent(nextDate -> model.addAttribute("nextAvailableDate", nextDate));
+                }
             } catch (Exception ex) {
                 model.addAttribute("errorMessage", ex.getMessage());
                 model.addAttribute("results", Collections.emptyList());

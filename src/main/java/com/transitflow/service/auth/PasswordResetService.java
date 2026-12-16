@@ -1,5 +1,6 @@
 package com.transitflow.service.auth;
 
+import com.transitflow.config.AppProperties;
 import com.transitflow.domain.enums.NotificationType;
 import com.transitflow.domain.model.PasswordResetToken;
 import com.transitflow.domain.model.User;
@@ -10,6 +11,7 @@ import com.transitflow.repository.UserRepository;
 import com.transitflow.service.notification.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,18 +40,33 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
     private final Clock clock;
+    private final String baseUrl;
     private final SecureRandom secureRandom = new SecureRandom();
+
+    @Autowired
+    public PasswordResetService(UserRepository userRepository,
+                                PasswordResetTokenRepository tokenRepository,
+                                PasswordEncoder passwordEncoder,
+                                NotificationService notificationService,
+                                Clock clock,
+                                AppProperties appProperties) {
+        this.userRepository = userRepository;
+        this.tokenRepository = tokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
+        this.clock = clock;
+        String configuredBase = appProperties != null && appProperties.baseUrl() != null
+                ? appProperties.baseUrl().replaceAll("/+$", "")
+                : "http://localhost:8080";
+        this.baseUrl = configuredBase;
+    }
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder,
                                 NotificationService notificationService,
                                 Clock clock) {
-        this.userRepository = userRepository;
-        this.tokenRepository = tokenRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.notificationService = notificationService;
-        this.clock = clock;
+        this(userRepository, tokenRepository, passwordEncoder, notificationService, clock, null);
     }
 
     /**
@@ -70,7 +87,7 @@ public class PasswordResetService {
         PasswordResetToken resetToken = new PasswordResetToken(user, tokenHash, expiresAt);
         tokenRepository.save(resetToken);
 
-        String resetLink = "http://localhost:8080/reset-password?token=" + rawToken;
+        String resetLink = baseUrl + "/reset-password?token=" + rawToken;
         log.info("PASSWORD RESET LINK generated for {}: {}", email, resetLink);
 
         try {

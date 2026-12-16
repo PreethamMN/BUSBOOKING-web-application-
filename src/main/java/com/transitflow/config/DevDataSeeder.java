@@ -1,11 +1,11 @@
 package com.transitflow.config;
 
-import com.transitflow.domain.enums.BookingStatus;
 import com.transitflow.domain.enums.BusCategory;
 import com.transitflow.domain.enums.Role;
 import com.transitflow.domain.enums.TripStatus;
 import com.transitflow.domain.model.*;
 import com.transitflow.repository.*;
+import com.transitflow.service.transport.SeatLayoutGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -19,14 +19,13 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
 /**
  * Dev & Default profile seed data runner per PRD §15 and §21.
- * Populates 4 realistic routes with geolocated stops, 8 buses covering all categories,
- * 6 drivers, 4 passengers, schedules, active trips with seats, and sample completed bookings.
+ * Idempotently populates bidirectional regional routes with geolocated stops,
+ * fleet buses covering all categories, drivers, passengers, and non-overlapping schedules.
  */
 @Component
 @Profile({"dev", "default"})
@@ -43,18 +42,20 @@ public class DevDataSeeder implements CommandLineRunner {
     private final ScheduleRepository scheduleRepository;
     private final TripRepository tripRepository;
     private final TripSeatRepository tripSeatRepository;
+    private final SeatLayoutGenerator seatLayoutGenerator;
     private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(UserRepository userRepository,
-                          PassengerRepository passengerRepository,
-                          DriverRepository driverRepository,
-                          AdminRepository adminRepository,
-                          RouteRepository routeRepository,
-                          BusRepository busRepository,
-                          ScheduleRepository scheduleRepository,
-                          TripRepository tripRepository,
-                          TripSeatRepository tripSeatRepository,
-                          PasswordEncoder passwordEncoder) {
+                         PassengerRepository passengerRepository,
+                         DriverRepository driverRepository,
+                         AdminRepository adminRepository,
+                         RouteRepository routeRepository,
+                         BusRepository busRepository,
+                         ScheduleRepository scheduleRepository,
+                         TripRepository tripRepository,
+                         TripSeatRepository tripSeatRepository,
+                         SeatLayoutGenerator seatLayoutGenerator,
+                         PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passengerRepository = passengerRepository;
         this.driverRepository = driverRepository;
@@ -64,6 +65,7 @@ public class DevDataSeeder implements CommandLineRunner {
         this.scheduleRepository = scheduleRepository;
         this.tripRepository = tripRepository;
         this.tripSeatRepository = tripSeatRepository;
+        this.seatLayoutGenerator = seatLayoutGenerator;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -75,7 +77,7 @@ public class DevDataSeeder implements CommandLineRunner {
         seedUsers();
         seedRoutes();
         seedBuses();
-        seedSchedulesAndTrips();
+        seedSchedulesAndDemoTrip();
 
         log.info("TransitFlow demo fixtures initialization completed.");
     }
@@ -90,14 +92,18 @@ public class DevDataSeeder implements CommandLineRunner {
             log.info("Seeded TRANSPORT_ADMIN: admin@transitflow.dev");
         }
 
-        // 6 Drivers
+        // 10 Drivers (ensuring dedicated non-overlapping shifts across all routes)
         String[][] driversData = {
                 {"Ramesh Kumar", "driver1@transitflow.dev", "9876543210", "DL-01-2024-1001"},
                 {"Suresh Gowda", "driver2@transitflow.dev", "9876543211", "DL-01-2024-1002"},
                 {"Prakash Nayak", "driver3@transitflow.dev", "9876543212", "DL-01-2024-1003"},
                 {"Venkatesh Rao", "driver4@transitflow.dev", "9876543213", "DL-01-2024-1004"},
                 {"Mahesh Patil", "driver5@transitflow.dev", "9876543214", "DL-01-2024-1005"},
-                {"Anand Hegde", "driver6@transitflow.dev", "9876543215", "DL-01-2024-1006"}
+                {"Anand Hegde", "driver6@transitflow.dev", "9876543215", "DL-01-2024-1006"},
+                {"Kiran Shetty", "driver7@transitflow.dev", "9876543216", "DL-01-2024-1007"},
+                {"Manjunath Bhat", "driver8@transitflow.dev", "9876543217", "DL-01-2024-1008"},
+                {"Arjun Murthy", "driver9@transitflow.dev", "9876543218", "DL-01-2024-1009"},
+                {"Deepak Kulkarni", "driver10@transitflow.dev", "9876543219", "DL-01-2024-1010"}
         };
         for (String[] d : driversData) {
             if (!userRepository.existsByEmail(d[1])) {
@@ -166,6 +172,72 @@ public class DevDataSeeder implements CommandLineRunner {
             routeRepository.save(r4);
             log.info("Seeded Route: MYS-OOT-04");
         }
+
+        // Return & additional popular corridor routes
+        if (!routeRepository.existsByCode("MYS-BLR-05")) {
+            Route r5 = new Route("MYS-BLR-05", "Mysuru", "Bengaluru", new BigDecimal("150.00"), 180);
+            r5.addStop(new BusStop("Mysuru Suburb Terminal", 1, BigDecimal.ZERO, 0, 12.2958, 76.6394));
+            r5.addStop(new BusStop("Srirangapatna", 2, new BigDecimal("22.00"), 35, 12.4218, 76.6932));
+            r5.addStop(new BusStop("Mandya Junction", 3, new BigDecimal("52.00"), 70, 12.5244, 76.8958));
+            r5.addStop(new BusStop("Ramanagara", 4, new BigDecimal("102.00"), 120, 12.7209, 77.2799));
+            r5.addStop(new BusStop("Bidadi Industrial Hub", 5, new BigDecimal("118.00"), 140, 12.7984, 77.3824));
+            r5.addStop(new BusStop("Bengaluru Majestic", 6, new BigDecimal("150.00"), 180, 12.9716, 77.5946));
+            routeRepository.save(r5);
+            log.info("Seeded Route: MYS-BLR-05");
+        }
+
+        if (!routeRepository.existsByCode("MNG-BLR-06")) {
+            Route r6 = new Route("MNG-BLR-06", "Mangaluru", "Bengaluru", new BigDecimal("350.00"), 420);
+            r6.addStop(new BusStop("Mangaluru KSRTC", 1, BigDecimal.ZERO, 0, 12.9141, 74.8560));
+            r6.addStop(new BusStop("Uppinangady", 2, new BigDecimal("60.00"), 80, 12.8364, 75.2917));
+            r6.addStop(new BusStop("Sakleshpur Ghat", 3, new BigDecimal("130.00"), 160, 12.9438, 75.7876));
+            r6.addStop(new BusStop("Hassan Central", 4, new BigDecimal("170.00"), 220, 13.0033, 76.1004));
+            r6.addStop(new BusStop("Bengaluru Majestic", 5, new BigDecimal("350.00"), 420, 12.9716, 77.5946));
+            routeRepository.save(r6);
+            log.info("Seeded Route: MNG-BLR-06");
+        }
+
+        if (!routeRepository.existsByCode("UBL-BLR-07")) {
+            Route r7 = new Route("UBL-BLR-07", "Hubballi", "Bengaluru", new BigDecimal("410.00"), 450);
+            r7.addStop(new BusStop("Hubballi Old Bus Stand", 1, BigDecimal.ZERO, 0, 15.3647, 75.1240));
+            r7.addStop(new BusStop("Davanagere By-pass", 2, new BigDecimal("150.00"), 170, 14.4644, 75.9218));
+            r7.addStop(new BusStop("Chitradurga Fort", 3, new BigDecimal("210.00"), 240, 14.2251, 76.4022));
+            r7.addStop(new BusStop("Tumakuru Toll", 4, new BigDecimal("340.00"), 375, 13.3392, 77.1017));
+            r7.addStop(new BusStop("Bengaluru Yeshwantpur", 5, new BigDecimal("410.00"), 450, 13.0238, 77.5505));
+            routeRepository.save(r7);
+            log.info("Seeded Route: UBL-BLR-07");
+        }
+
+        if (!routeRepository.existsByCode("OOT-MYS-08")) {
+            Route r8 = new Route("OOT-MYS-08", "Ooty", "Mysuru", new BigDecimal("125.00"), 210);
+            r8.addStop(new BusStop("Ooty Bus Stand", 1, BigDecimal.ZERO, 0, 11.4102, 76.6950));
+            r8.addStop(new BusStop("Bandipur Forest Checkpost", 2, new BigDecimal("45.00"), 90, 11.6664, 76.6294));
+            r8.addStop(new BusStop("Gundlupet", 3, new BigDecimal("65.00"), 125, 11.8078, 76.6883));
+            r8.addStop(new BusStop("Nanjangud Temple", 4, new BigDecimal("100.00"), 175, 12.1190, 76.6800));
+            r8.addStop(new BusStop("Mysuru Suburb Terminal", 5, new BigDecimal("125.00"), 210, 12.2958, 76.6394));
+            routeRepository.save(r8);
+            log.info("Seeded Route: OOT-MYS-08");
+        }
+
+        if (!routeRepository.existsByCode("BLR-MAA-09")) {
+            Route r9 = new Route("BLR-MAA-09", "Bengaluru", "Chennai", new BigDecimal("350.00"), 360);
+            r9.addStop(new BusStop("Bengaluru Majestic", 1, BigDecimal.ZERO, 0, 12.9716, 77.5946));
+            r9.addStop(new BusStop("Hosur Hub", 2, new BigDecimal("45.00"), 60, 12.7409, 77.8253));
+            r9.addStop(new BusStop("Vellore Bypass", 3, new BigDecimal("215.00"), 210, 12.9165, 79.1325));
+            r9.addStop(new BusStop("Chennai Koyambedu", 4, new BigDecimal("350.00"), 360, 13.0694, 80.1948));
+            routeRepository.save(r9);
+            log.info("Seeded Route: BLR-MAA-09");
+        }
+
+        if (!routeRepository.existsByCode("MAA-BLR-10")) {
+            Route r10 = new Route("MAA-BLR-10", "Chennai", "Bengaluru", new BigDecimal("350.00"), 360);
+            r10.addStop(new BusStop("Chennai Koyambedu", 1, BigDecimal.ZERO, 0, 13.0694, 80.1948));
+            r10.addStop(new BusStop("Vellore Bypass", 2, new BigDecimal("135.00"), 150, 12.9165, 79.1325));
+            r10.addStop(new BusStop("Hosur Hub", 3, new BigDecimal("305.00"), 300, 12.7409, 77.8253));
+            r10.addStop(new BusStop("Bengaluru Majestic", 4, new BigDecimal("350.00"), 360, 12.9716, 77.5946));
+            routeRepository.save(r10);
+            log.info("Seeded Route: MAA-BLR-10");
+        }
     }
 
     private void seedBuses() {
@@ -177,7 +249,9 @@ public class DevDataSeeder implements CommandLineRunner {
                 {"KA-01-F-1005", BusCategory.ELECTRIC, 40, 4, "Zero Emission Electric, Silent Cabin, WiFi"},
                 {"KA-01-F-1006", BusCategory.AC, 40, 4, "Volvo Multi-Axle, Reclining Seats"},
                 {"KA-01-F-1007", BusCategory.SLEEPER, 30, 3, "Premium Sleeper, Pillows, Curtains"},
-                {"KA-01-F-1008", BusCategory.ELECTRIC, 42, 4, "EV Ultra-Fast Charging, Air Suspension"}
+                {"KA-01-F-1008", BusCategory.ELECTRIC, 42, 4, "EV Ultra-Fast Charging, Air Suspension"},
+                {"KA-01-F-1009", BusCategory.AC, 40, 4, "AC Executive, Reading Lights, WiFi"},
+                {"KA-01-F-1010", BusCategory.SLEEPER, 30, 3, "Luxury Sleeper, Individual AC Vents, Charging"}
         };
 
         for (Object[] b : busData) {
@@ -189,65 +263,88 @@ public class DevDataSeeder implements CommandLineRunner {
         }
     }
 
-    private void seedSchedulesAndTrips() {
-        List<Route> routes = routeRepository.findAll();
-        List<Bus> buses = busRepository.findAll();
-        List<Driver> drivers = driverRepository.findAll();
+    private void seedSchedulesAndDemoTrip() {
+        EnumSet<DayOfWeek> allDays = EnumSet.allOf(DayOfWeek.class);
+        LocalDate validFrom = LocalDate.now().minusDays(2);
+        LocalDate validTo = LocalDate.now().plusDays(45);
 
-        if (routes.isEmpty() || buses.isEmpty() || drivers.isEmpty()) {
-            return;
-        }
+        // Bengaluru <-> Mysuru (180 mins)
+        Schedule s1 = ensureSchedule("BLR-MYS-01", "KA-01-F-1001", "driver1@transitflow.dev", LocalTime.of(7, 30), allDays, validFrom, validTo);
+        ensureSchedule("MYS-BLR-05", "KA-01-F-1001", "driver1@transitflow.dev", LocalTime.of(11, 30), allDays, validFrom, validTo);
 
-        if (scheduleRepository.count() == 0) {
-            // Create schedules for next 30 days
-            EnumSet<DayOfWeek> allDays = EnumSet.allOf(DayOfWeek.class);
-            LocalDate validFrom = LocalDate.now().minusDays(2);
-            LocalDate validTo = LocalDate.now().plusDays(30);
+        ensureSchedule("BLR-MYS-01", "KA-01-F-1002", "driver2@transitflow.dev", LocalTime.of(14, 0), allDays, validFrom, validTo);
+        ensureSchedule("MYS-BLR-05", "KA-01-F-1002", "driver2@transitflow.dev", LocalTime.of(18, 30), allDays, validFrom, validTo);
 
-            Schedule s1 = new Schedule(routes.get(0), buses.get(0), drivers.get(0), LocalTime.of(7, 30), allDays, validFrom, validTo);
-            Schedule s2 = new Schedule(routes.get(0), buses.get(1), drivers.get(1), LocalTime.of(14, 0), allDays, validFrom, validTo);
-            Schedule s3 = new Schedule(routes.get(1 % routes.size()), buses.get(2 % buses.size()), drivers.get(2 % drivers.size()), LocalTime.of(21, 0), allDays, validFrom, validTo);
+        ensureSchedule("MYS-BLR-05", "KA-01-F-1004", "driver4@transitflow.dev", LocalTime.of(6, 0), allDays, validFrom, validTo);
+        ensureSchedule("BLR-MYS-01", "KA-01-F-1004", "driver4@transitflow.dev", LocalTime.of(21, 0), allDays, validFrom, validTo);
 
-            scheduleRepository.saveAll(List.of(s1, s2, s3));
-            log.info("Seeded Schedules for routes.");
+        // Bengaluru <-> Mangaluru (420 mins)
+        ensureSchedule("BLR-MNG-02", "KA-01-F-1003", "driver3@transitflow.dev", LocalTime.of(21, 0), allDays, validFrom, validTo);
+        ensureSchedule("BLR-MNG-02", "KA-01-F-1005", "driver5@transitflow.dev", LocalTime.of(8, 0), allDays, validFrom, validTo);
+        ensureSchedule("MNG-BLR-06", "KA-01-F-1005", "driver5@transitflow.dev", LocalTime.of(22, 0), allDays, validFrom, validTo);
 
-            // Generate initial batch of upcoming and active trips
-            LocalDate today = LocalDate.now();
-            List<Trip> tripsToSeed = new ArrayList<>();
+        // Bengaluru <-> Hubballi (450 mins)
+        ensureSchedule("BLR-UBL-03", "KA-01-F-1006", "driver6@transitflow.dev", LocalTime.of(6, 30), allDays, validFrom, validTo);
+        ensureSchedule("UBL-BLR-07", "KA-01-F-1006", "driver6@transitflow.dev", LocalTime.of(21, 30), allDays, validFrom, validTo);
+        ensureSchedule("UBL-BLR-07", "KA-01-F-1007", "driver7@transitflow.dev", LocalTime.of(7, 0), allDays, validFrom, validTo);
+        ensureSchedule("BLR-UBL-03", "KA-01-F-1007", "driver7@transitflow.dev", LocalTime.of(21, 0), allDays, validFrom, validTo);
 
-            // 1. Departed trip today (for live tracking demo!)
+        // Mysuru <-> Ooty (210 mins)
+        ensureSchedule("MYS-OOT-04", "KA-01-F-1008", "driver8@transitflow.dev", LocalTime.of(7, 0), allDays, validFrom, validTo);
+        ensureSchedule("OOT-MYS-08", "KA-01-F-1008", "driver8@transitflow.dev", LocalTime.of(12, 0), allDays, validFrom, validTo);
+        ensureSchedule("MYS-OOT-04", "KA-01-F-1008", "driver8@transitflow.dev", LocalTime.of(17, 0), allDays, validFrom, validTo);
+        ensureSchedule("OOT-MYS-08", "KA-01-F-1008", "driver8@transitflow.dev", LocalTime.of(21, 30), allDays, validFrom, validTo);
+
+        // Bengaluru <-> Chennai (360 mins)
+        ensureSchedule("BLR-MAA-09", "KA-01-F-1009", "driver9@transitflow.dev", LocalTime.of(7, 0), allDays, validFrom, validTo);
+        ensureSchedule("MAA-BLR-10", "KA-01-F-1009", "driver9@transitflow.dev", LocalTime.of(15, 0), allDays, validFrom, validTo);
+        ensureSchedule("MAA-BLR-10", "KA-01-F-1010", "driver10@transitflow.dev", LocalTime.of(8, 0), allDays, validFrom, validTo);
+        ensureSchedule("BLR-MAA-09", "KA-01-F-1010", "driver10@transitflow.dev", LocalTime.of(22, 0), allDays, validFrom, validTo);
+
+        // Ensure one active departed demo trip today for live tracking showcase if today has no departed trip yet
+        LocalDate today = LocalDate.now();
+        if (s1 != null && tripRepository.findByTripDateAndRouteId(today, s1.getRoute().getId()).isEmpty()) {
             LocalDateTime depDeparted = LocalDateTime.of(today, LocalTime.now().minusMinutes(45));
-            LocalDateTime arrDeparted = depDeparted.plusMinutes(routes.get(0).getEstDurationMinutes());
-            Trip activeTrip = new Trip(s1, routes.get(0), buses.get(0), drivers.get(0), today, depDeparted, arrDeparted);
+            LocalDateTime arrDeparted = depDeparted.plusMinutes(s1.getRoute().getEstDurationMinutes());
+            Trip activeTrip = new Trip(s1, s1.getRoute(), s1.getDefaultBus(), s1.getDefaultDriver(), today, depDeparted, arrDeparted);
             activeTrip.changeStatus(TripStatus.BOARDING);
             activeTrip.changeStatus(TripStatus.DEPARTED);
-            tripsToSeed.add(activeTrip);
+            Trip savedTrip = tripRepository.save(activeTrip);
 
-            // 2. Scheduled trips for today and tomorrow
-            for (int i = 0; i <= 3; i++) {
-                LocalDate tripDate = today.plusDays(i);
-                LocalDateTime dep1 = LocalDateTime.of(tripDate, LocalTime.of(7, 30));
-                LocalDateTime arr1 = dep1.plusMinutes(routes.get(0).getEstDurationMinutes());
-                if (i > 0) {
-                    tripsToSeed.add(new Trip(s1, routes.get(0), buses.get(0), drivers.get(0), tripDate, dep1, arr1));
-                }
-
-                LocalDateTime dep2 = LocalDateTime.of(tripDate, LocalTime.of(14, 0));
-                LocalDateTime arr2 = dep2.plusMinutes(routes.get(0).getEstDurationMinutes());
-                tripsToSeed.add(new Trip(s2, routes.get(0), buses.get(1), drivers.get(1), tripDate, dep2, arr2));
-            }
-
-            List<Trip> savedTrips = tripRepository.saveAll(tripsToSeed);
-            for (Trip t : savedTrips) {
-                int capacity = t.getBus().getCapacity();
-                List<TripSeat> seats = new ArrayList<>(capacity);
-                for (int s = 1; s <= capacity; s++) {
-                    String seatNumber = (s <= 20 ? "L" : "U") + ((s % 20) + 1);
-                    seats.add(new TripSeat(t, seatNumber));
-                }
-                tripSeatRepository.saveAll(seats);
-            }
-            log.info("Seeded Trips with full seat maps.");
+            List<TripSeat> seats = seatLayoutGenerator
+                    .generateSeatNumbers(s1.getDefaultBus().getCapacity(), s1.getDefaultBus().getSeatsPerRow())
+                    .stream()
+                    .map(seatNum -> new TripSeat(savedTrip, seatNum))
+                    .toList();
+            tripSeatRepository.saveAll(seats);
+            log.info("Seeded departed demo trip for live tracking.");
         }
+    }
+
+    private Schedule ensureSchedule(String routeCode,
+                                    String busReg,
+                                    String driverEmail,
+                                    LocalTime departureTime,
+                                    EnumSet<DayOfWeek> days,
+                                    LocalDate validFrom,
+                                    LocalDate validTo) {
+        Route route = routeRepository.findByCode(routeCode).orElse(null);
+        Bus bus = busRepository.findByRegistrationNumber(busReg).orElse(null);
+        Driver driver = driverRepository.findByEmail(driverEmail).orElse(null);
+        if (route == null || bus == null || driver == null) {
+            return null;
+        }
+
+        List<Schedule> existingForRoute = scheduleRepository.findByRouteId(route.getId());
+        for (Schedule existing : existingForRoute) {
+            if (existing.getDepartureTime().equals(departureTime)) {
+                return existing;
+            }
+        }
+
+        Schedule created = scheduleRepository.save(
+                new Schedule(route, bus, driver, departureTime, days, validFrom, validTo));
+        log.info("Seeded Schedule: {} at {} ({})", routeCode, departureTime, busReg);
+        return created;
     }
 }

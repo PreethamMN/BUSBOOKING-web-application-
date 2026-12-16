@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -47,6 +48,7 @@ public class EmailNotificationChannel implements NotificationChannel {
     }
 
     @Override
+    @Async
     public void send(Notification notification) {
         String recipient = notification.getUser().getEmail();
         String subject = "[TransitFlow] " + notification.getTitle();

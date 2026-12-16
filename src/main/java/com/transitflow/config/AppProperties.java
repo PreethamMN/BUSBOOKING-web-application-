@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
@@ -17,13 +18,18 @@ import java.time.ZoneId;
 @Validated
 public record AppProperties(
         @DefaultValue("Asia/Kolkata") String zone,
+        @DefaultValue("http://localhost:8080") String baseUrl,
         @Valid BookingProperties booking,
         @Valid TripProperties trips,
         @Valid ReminderProperties reminders,
         @Valid TrackingProperties tracking,
         @Valid PaymentProperties payment
 ) {
+    @ConstructorBinding
     public AppProperties {
+        if (baseUrl == null || baseUrl.isBlank()) {
+            baseUrl = "http://localhost:8080";
+        }
         if (booking == null) {
             booking = new BookingProperties(10, 6);
         }
@@ -39,6 +45,15 @@ public record AppProperties(
         if (payment == null) {
             payment = new PaymentProperties("simulated");
         }
+    }
+
+    public AppProperties(String zone,
+                         BookingProperties booking,
+                         TripProperties trips,
+                         ReminderProperties reminders,
+                         TrackingProperties tracking,
+                         PaymentProperties payment) {
+        this(zone, "http://localhost:8080", booking, trips, reminders, tracking, payment);
     }
 
     public ZoneId zoneId() {

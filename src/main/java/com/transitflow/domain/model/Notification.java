@@ -1,5 +1,6 @@
 package com.transitflow.domain.model;
 
+import org.hibernate.Hibernate;
 import com.transitflow.domain.enums.NotificationType;
 import jakarta.persistence.*;
 
@@ -78,5 +79,18 @@ public class Notification {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        Notification that = (Notification) o;
+        return getId() != null && Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Hibernate.getClass(this).hashCode();
     }
 }

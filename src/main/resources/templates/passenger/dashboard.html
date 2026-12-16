@@ -24,7 +24,7 @@
                     <p class="mb-1"><strong>Email:</strong> <span th:text="${user.email}">email</span></p>
                     <p class="mb-3"><strong>Role:</strong> <span class="badge bg-info text-dark">PASSENGER</span></p>
                     <div class="d-grid gap-2 mt-4">
-                        <a th:href="@{/}" class="btn btn-primary">Search & Book Buses</a>
+                        <a th:href="@{/search}" class="btn btn-primary">Search & Book Buses</a>
                     </div>
                 </div>
             </div>
@@ -36,7 +36,7 @@
                     <h5 class="card-title fw-bold text-secondary mb-3">Upcoming Journeys</h5>
                     <div class="p-4 bg-light rounded text-center text-muted">
                         <p class="mb-2">You have no active bus reservations at the moment.</p>
-                        <a th:href="@{/}" class="btn btn-outline-primary btn-sm">Plan Your Journey</a>
+                        <a th:href="@{/search}" class="btn btn-outline-primary btn-sm">Plan Your Journey</a>
                     </div>
                 </div>
             </div>

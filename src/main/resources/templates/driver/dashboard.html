@@ -61,7 +61,7 @@
                                 <td class="ps-3 fw-bold" th:text="'#' + ${t.id}">#101</td>
                                 <td>
                                     <div class="fw-semibold" th:text="${t.route.code}">RT-101</div>
-                                    <small class="text-muted" th:text="${t.route.source + ' &rarr; ' + t.route.destination}">Bangalore &rarr; Mysore</small>
+                                    <small class="text-muted" th:text="${t.route.source + ' → ' + t.route.destination}">Bangalore → Mysore</small>
                                 </td>
                                 <td class="fw-bold text-primary" th:text="${#temporals.format(t.departureAt, 'HH:mm')}">08:00</td>
                                 <td>

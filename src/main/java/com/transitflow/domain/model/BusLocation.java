@@ -1,5 +1,6 @@
 package com.transitflow.domain.model;
 
+import org.hibernate.Hibernate;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -73,5 +74,18 @@ public class BusLocation {
 
     public LocalDateTime getRecordedAt() {
         return recordedAt;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        BusLocation that = (BusLocation) o;
+        return getId() != null && Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Hibernate.getClass(this).hashCode();
     }
 }

@@ -46,11 +46,23 @@ public class AdminBookingController {
             @RequestParam(name = "routeId", required = false) Long routeId,
             @RequestParam(name = "status", required = false) BookingStatus status,
             @RequestParam(name = "reference", required = false) String reference,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size,
             Model model) {
 
-        List<Booking> bookings = bookingRepository.findAdminBookingsWithFilters(status, routeId, date, reference);
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        String normalizedRef = (reference != null && !reference.isBlank()) ? reference.trim() : null;
+
+        org.springframework.data.domain.Page<Long> idPage = bookingRepository.findAdminBookingIdsPaged(
+                status, routeId, date, normalizedRef, org.springframework.data.domain.PageRequest.of(safePage, safeSize));
+
+        List<Booking> bookings = idPage.isEmpty()
+                ? java.util.Collections.emptyList()
+                : bookingRepository.findAllByIdInWithDetails(idPage.getContent());
 
         model.addAttribute("bookings", bookings);
+        model.addAttribute("bookingPage", idPage);
         model.addAttribute("routes", routeRepository.findAll());
         model.addAttribute("statuses", BookingStatus.values());
         model.addAttribute("selectedDate", date);

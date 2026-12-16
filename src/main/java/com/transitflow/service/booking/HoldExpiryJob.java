@@ -44,7 +44,9 @@ public class HoldExpiryJob {
         for (Booking booking : expiredBookings) {
             booking.expire();
             for (BookingSeat bs : booking.getBookingSeats()) {
-                bs.getTripSeat().release();
+                if (bs.getTripSeat() != null) {
+                    bs.getTripSeat().releaseIfHeldBy(booking.getId());
+                }
             }
             bookingRepository.save(booking);
             expiredCount++;

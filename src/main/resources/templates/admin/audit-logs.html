@@ -94,6 +94,22 @@
                 </table>
             </div>
         </div>
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center" th:if="${auditPage != null && auditPage.totalPages > 1}">
+            <small class="text-muted">
+                Page <span th:text="${auditPage.number + 1}">1</span> of <span th:text="${auditPage.totalPages}">1</span>
+                (<span th:text="${auditPage.totalElements}">0</span> records)
+            </small>
+            <nav aria-label="Audit Log Pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${auditPage.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${auditPage.number - 1}, size=${auditPage.size}, actorUserId=${selectedActor}, entityType=${selectedEntity}, startDate=${startDate}, endDate=${endDate})}">Previous</a>
+                    </li>
+                    <li class="page-item" th:classappend="${auditPage.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/audit-logs(page=${auditPage.number + 1}, size=${auditPage.size}, actorUserId=${selectedActor}, entityType=${selectedEntity}, startDate=${startDate}, endDate=${endDate})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
     </div>
 </main>
 

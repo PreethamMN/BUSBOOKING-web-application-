@@ -10,6 +10,7 @@ import com.transitflow.repository.TripRepository;
 import com.transitflow.repository.TripSeatRepository;
 import com.transitflow.service.fare.FareBreakdown;
 import com.transitflow.service.fare.FareService;
+import com.transitflow.util.CitySearchMatcher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +19,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Service providing journey search, filter/sort aggregation, and seat grid views per PRD §6.7 and §6.8.
@@ -48,14 +48,28 @@ public class SearchService {
             throw new PastJourneyDateException("Journey date cannot be in the past: " + request.date());
         }
 
+        String trimmedSource = request.source().trim();
+        String trimmedDestination = request.destination().trim();
         LocalDateTime now = LocalDateTime.now(clock);
-        List<Trip> candidates = tripRepository.findSearchCandidateTrips(
-                request.source().trim(),
-                request.destination().trim(),
+
+        Set<Trip> candidateSet = new LinkedHashSet<>(tripRepository.findSearchCandidateTrips(
+                trimmedSource,
+                trimmedDestination,
                 request.date(),
                 now
-        );
+        ));
 
+        // Expand search to city aliases, partial names, and intermediate route stops
+        List<Trip> bookableOnDate = tripRepository.findBookableTripsOnDateWithStops(request.date(), now);
+        if (bookableOnDate != null) {
+            for (Trip trip : bookableOnDate) {
+                if (CitySearchMatcher.matchesRouteOrStops(trip.getRoute(), trimmedSource, trimmedDestination)) {
+                    candidateSet.add(trip);
+                }
+            }
+        }
+
+        List<Trip> candidates = new ArrayList<>(candidateSet);
         if (candidates.isEmpty()) {
             return Collections.emptyList();
         }
@@ -113,6 +127,29 @@ public class SearchService {
         }
 
         return Collections.unmodifiableList(results);
+    }
+
+    /**
+     * Finds the earliest upcoming bookable date (within 14 days after {@code fromDate})
+     * that serves the requested origin and destination, helpful when today's buses have already departed.
+     */
+    public Optional<LocalDate> findNextAvailableDate(String source, String destination, LocalDate fromDate) {
+        if (source == null || source.isBlank() || destination == null || destination.isBlank() || fromDate == null) {
+            return Optional.empty();
+        }
+        LocalDate today = LocalDate.now(clock);
+        LocalDate searchStart = fromDate.isBefore(today) ? today : fromDate.plusDays(1);
+        LocalDate searchEnd = searchStart.plusDays(14);
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        List<Trip> upcoming = tripRepository.findBookableTripsBetweenDatesWithStops(searchStart, searchEnd, now);
+        if (upcoming == null || upcoming.isEmpty()) {
+            return Optional.empty();
+        }
+        return upcoming.stream()
+                .filter(trip -> CitySearchMatcher.matchesRouteOrStops(trip.getRoute(), source, destination))
+                .map(Trip::getTripDate)
+                .findFirst();
     }
 
     public List<SeatView> getTripSeatViews(Long tripId, int seatsPerRow) {

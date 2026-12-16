@@ -36,7 +36,7 @@
                     <label class="form-label small fw-bold text-muted">Route</label>
                     <select name="routeId" class="form-select form-select-sm">
                         <option value="">All Routes</option>
-                        <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.code + ' (' + r.source + ' &rarr; ' + r.destination + ')'}" th:selected="${selectedRouteId == r.id}"></option>
+                        <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.code + ' (' + r.source + ' → ' + r.destination + ')'}" th:selected="${selectedRouteId == r.id}"></option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -90,7 +90,7 @@
                             <small class="text-muted" th:text="${b.passenger.email}">john@example.com</small>
                         </td>
                         <td>
-                            <div class="fw-semibold" th:text="${b.trip.route.source + ' &rarr; ' + b.trip.route.destination}">Bangalore &rarr; Mysore</div>
+                            <div class="fw-semibold" th:text="${b.trip.route.source + ' → ' + b.trip.route.destination}">Bangalore → Mysore</div>
                             <small class="text-muted" th:text="'Bus: ' + ${b.trip.bus.registrationNumber}">Bus: KA-01-1001</small>
                         </td>
                         <td>
@@ -118,6 +118,22 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center" th:if="${bookingPage != null && bookingPage.totalPages > 1}">
+            <small class="text-muted">
+                Page <span th:text="${bookingPage.number + 1}">1</span> of <span th:text="${bookingPage.totalPages}">1</span>
+                (<span th:text="${bookingPage.totalElements}">0</span> bookings)
+            </small>
+            <nav aria-label="Bookings Pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${bookingPage.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/bookings(page=${bookingPage.number - 1}, size=${bookingPage.size}, date=${selectedDate}, routeId=${selectedRouteId}, status=${selectedStatus}, reference=${selectedReference})}">Previous</a>
+                    </li>
+                    <li class="page-item" th:classappend="${bookingPage.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/admin/bookings(page=${bookingPage.number + 1}, size=${bookingPage.size}, date=${selectedDate}, routeId=${selectedRouteId}, status=${selectedStatus}, reference=${selectedReference})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </div>
 </main>

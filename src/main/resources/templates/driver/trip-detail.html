@@ -89,6 +89,26 @@
         </div>
     </div>
 
+    <!-- Boarding Pass / QR Verification -->
+    <div class="card shadow-sm border-0 mb-4 bg-white">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-qr-code-scan text-primary me-2"></i>Verify Passenger Boarding Pass</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/driver/trips/{id}/verify(id=${trip.id})}" method="post" class="row g-2 align-items-center">
+                <div class="col-md-8">
+                    <input type="text" name="bookingReference" class="form-control" required
+                           placeholder="Enter Booking Reference or Ticket Number (e.g. TF-ABC123 or TKT-TF-ABC123)">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Verify Ticket
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Route Stops Sequence -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-header bg-white py-3">

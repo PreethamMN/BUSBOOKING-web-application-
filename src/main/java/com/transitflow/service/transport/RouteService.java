@@ -9,6 +9,7 @@ import com.transitflow.exception.InvalidRouteException;
 import com.transitflow.exception.ResourceNotFoundException;
 import com.transitflow.repository.RouteRepository;
 import com.transitflow.service.report.AuditService;
+import com.transitflow.util.CitySearchMatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Service managing routes, intermediate ordered stops, and route validation.
@@ -131,7 +135,8 @@ public class RouteService {
 
     @Transactional(readOnly = true)
     public Route getRouteById(Long id) {
-        return routeRepository.findById(id)
+        return routeRepository.findByIdWithStops(id)
+                .or(() -> routeRepository.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Route not found with ID: " + id));
     }
 
@@ -142,15 +147,39 @@ public class RouteService {
 
     @Transactional(readOnly = true)
     public List<Route> listActiveRoutes() {
-        return routeRepository.findByActiveTrue();
+        return routeRepository.findByActiveTrueWithStops();
     }
 
     @Transactional(readOnly = true)
     public List<Route> searchRoutes(String source, String destination) {
-        if (source == null || destination == null) {
+        if (source == null || source.isBlank() || destination == null || destination.isBlank()) {
             return listActiveRoutes();
         }
-        return routeRepository.findBySourceIgnoreCaseAndDestinationIgnoreCase(source.trim(), destination.trim());
+        String trimmedSource = source.trim();
+        String trimmedDestination = destination.trim();
+
+        Set<Route> matched = new LinkedHashSet<>(
+                routeRepository.findBySourceAndDestinationWithStops(trimmedSource, trimmedDestination)
+        );
+        for (Route activeRoute : listActiveRoutes()) {
+            if (CitySearchMatcher.matchesRouteOrStops(activeRoute, trimmedSource, trimmedDestination)) {
+                matched.add(activeRoute);
+            }
+        }
+        return List.copyOf(matched);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> listKnownLocations() {
+        Set<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Route route : listActiveRoutes()) {
+            locations.add(route.getSource());
+            locations.add(route.getDestination());
+            if (route.getStops() != null) {
+                route.getStops().forEach(stop -> locations.add(stop.getStopName()));
+            }
+        }
+        return List.copyOf(locations);
     }
 
     /**

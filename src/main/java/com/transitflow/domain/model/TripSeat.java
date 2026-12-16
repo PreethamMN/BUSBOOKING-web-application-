@@ -1,5 +1,6 @@
 package com.transitflow.domain.model;
 
+import org.hibernate.Hibernate;
 import com.transitflow.domain.enums.SeatStatus;
 import jakarta.persistence.*;
 
@@ -89,6 +90,20 @@ public class TripSeat {
         this.bookingId = null;
     }
 
+    /**
+     * Safely releases an unconfirmed hold ONLY if this seat is still assigned to the specified booking.
+     * Prevents race conditions where a newer hold on the same seat could be accidentally released.
+     */
+    public boolean releaseIfHeldBy(Long targetBookingId) {
+        if (this.status == SeatStatus.HELD && (this.bookingId == null || this.bookingId.equals(targetBookingId))) {
+            this.status = SeatStatus.AVAILABLE;
+            this.heldUntil = null;
+            this.bookingId = null;
+            return true;
+        }
+        return false;
+    }
+
     public Long getId() {
         return id;
     }
@@ -115,5 +130,18 @@ public class TripSeat {
 
     public Long getVersion() {
         return version;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        TripSeat that = (TripSeat) o;
+        return getId() != null && Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Hibernate.getClass(this).hashCode();
     }
 }

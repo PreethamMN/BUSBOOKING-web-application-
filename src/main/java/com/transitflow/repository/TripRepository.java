@@ -22,6 +22,9 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     @Query("SELECT t FROM Trip t JOIN FETCH t.route r LEFT JOIN FETCH r.stops JOIN FETCH t.bus b JOIN FETCH t.driver d WHERE t.id = :id")
     Optional<Trip> findByIdWithDetails(@Param("id") Long id);
 
+    @Query("SELECT DISTINCT t FROM Trip t JOIN FETCH t.route r LEFT JOIN FETCH r.stops JOIN FETCH t.bus b JOIN FETCH t.driver d WHERE t.status IN :statuses")
+    List<Trip> findByStatusInWithDetails(@Param("statuses") List<TripStatus> statuses);
+
     @Query("SELECT t FROM Trip t " +
            "JOIN FETCH t.route r " +
            "JOIN FETCH t.bus b " +
@@ -36,6 +39,31 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
                                         @Param("destination") String destination,
                                         @Param("date") LocalDate date,
                                         @Param("now") LocalDateTime now);
+
+    @Query("SELECT DISTINCT t FROM Trip t " +
+           "JOIN FETCH t.route r " +
+           "LEFT JOIN FETCH r.stops " +
+           "JOIN FETCH t.bus b " +
+           "JOIN FETCH t.driver d " +
+           "WHERE t.tripDate = :date " +
+           "AND t.status IN ('SCHEDULED', 'DELAYED') " +
+           "AND t.departureAt > :now " +
+           "AND r.active = true " +
+           "ORDER BY t.departureAt ASC")
+    List<Trip> findBookableTripsOnDateWithStops(@Param("date") LocalDate date,
+                                                @Param("now") LocalDateTime now);
+
+    @Query("SELECT DISTINCT t FROM Trip t " +
+           "JOIN FETCH t.route r " +
+           "LEFT JOIN FETCH r.stops " +
+           "WHERE t.tripDate BETWEEN :startDate AND :endDate " +
+           "AND t.status IN ('SCHEDULED', 'DELAYED') " +
+           "AND t.departureAt > :now " +
+           "AND r.active = true " +
+           "ORDER BY t.tripDate ASC, t.departureAt ASC")
+    List<Trip> findBookableTripsBetweenDatesWithStops(@Param("startDate") LocalDate startDate,
+                                                      @Param("endDate") LocalDate endDate,
+                                                      @Param("now") LocalDateTime now);
 
     List<Trip> findByTripDate(LocalDate tripDate);
 

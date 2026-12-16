@@ -17,13 +17,16 @@
             <h2 class="fw-bold mb-3"><i class="bi bi-search me-2"></i> Find Your Journey</h2>
             <form th:action="@{/search}" method="get" class="row g-3 align-items-end text-dark">
                 <div class="col-md-3">
-                    <label for="source" class="form-label text-white fw-semibold mb-1">From City</label>
-                    <input type="text" id="source" name="source" class="form-control" placeholder="e.g. Bangalore" th:value="${source}" required>
+                    <label for="source" class="form-label text-white fw-semibold mb-1">From City / Stop</label>
+                    <input type="text" id="source" name="source" list="locationSuggestions" class="form-control" placeholder="e.g. Bengaluru or Bangalore" th:value="${source}" required>
                 </div>
                 <div class="col-md-3">
-                    <label for="destination" class="form-label text-white fw-semibold mb-1">To City</label>
-                    <input type="text" id="destination" name="destination" class="form-control" placeholder="e.g. Mysore" th:value="${destination}" required>
+                    <label for="destination" class="form-label text-white fw-semibold mb-1">To City / Stop</label>
+                    <input type="text" id="destination" name="destination" list="locationSuggestions" class="form-control" placeholder="e.g. Mysuru or Mysore" th:value="${destination}" required>
                 </div>
+                <datalist id="locationSuggestions">
+                    <option th:each="loc : ${availableLocations}" th:value="${loc}"></option>
+                </datalist>
                 <div class="col-md-2">
                     <label for="date" class="form-label text-white fw-semibold mb-1">Date</label>
                     <input type="date" id="date" name="date" class="form-control" th:value="${date}" required>
@@ -62,13 +65,31 @@
             <h4 class="fw-bold mb-0">
                 Journeys Found: <span class="text-primary" th:text="${#lists.size(results)}">0</span>
             </h4>
-            <div class="text-muted small" th:if="${!#lists.isEmpty(results)}" th:text="${source + ' &rarr; ' + destination + ' on ' + date}"></div>
+            <div class="text-muted small" th:if="${!#lists.isEmpty(results)}" th:text="${source + ' → ' + destination + ' on ' + date}"></div>
         </div>
 
         <div th:if="${#lists.isEmpty(results)}" class="card shadow-sm border-0 p-5 text-center text-muted">
             <i class="bi bi-bus-front fs-1 text-secondary mb-3"></i>
             <h5>No scheduled trips found matching your journey criteria.</h5>
-            <p class="mb-0">Try checking alternate dates, removing filters, or verify city spelling.</p>
+            <p class="mb-3" th:if="${matchingRoutes == null or #lists.isEmpty(matchingRoutes)}">
+                No active bus route currently connects "<span class="fw-semibold" th:text="${source}"></span>" to "<span class="fw-semibold" th:text="${destination}"></span>". Pick one of the available routes below or try intermediate stop names.
+            </p>
+            <p class="mb-3" th:if="${matchingRoutes != null and !#lists.isEmpty(matchingRoutes)}">
+                Route found, but no departures remain on <span class="fw-semibold" th:text="${date}"></span> matching your current filters.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a th:if="${nextAvailableDate != null}"
+                   th:href="@{/search(source=${source},destination=${destination},date=${nextAvailableDate})}"
+                   class="btn btn-primary">
+                    <i class="bi bi-calendar-check me-1"></i>
+                    View Upcoming Trips on <span th:text="${nextAvailableDate}"></span>
+                </a>
+                <a th:if="${selectedCategory != null or selectedWindow != null}"
+                   th:href="@{/search(source=${source},destination=${destination},date=${date})}"
+                   class="btn btn-outline-secondary">
+                    Reset Class &amp; Time Filters
+                </a>
+            </div>
         </div>
 
         <div th:unless="${#lists.isEmpty(results)}" class="row g-3">
@@ -131,6 +152,24 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Routes Directory -->
+    <div th:if="${activeRoutes != null and !#lists.isEmpty(activeRoutes)}" class="card shadow-sm border-0 mt-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-signpost-split me-2 text-primary"></i>Available Bus Routes</h5>
+                <small class="text-muted">Click any route to search upcoming trips</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:each="route : ${activeRoutes}"
+                   th:href="@{/search(source=${route.source},destination=${route.destination},date=${date})}"
+                   class="btn btn-sm btn-outline-primary rounded-pill">
+                    <span th:text="${route.source + ' → ' + route.destination}">Bengaluru → Mysuru</span>
+                    <span class="badge bg-primary-subtle text-primary ms-1" th:text="${route.code}">BLR-MYS-01</span>
+                </a>
             </div>
         </div>
     </div>

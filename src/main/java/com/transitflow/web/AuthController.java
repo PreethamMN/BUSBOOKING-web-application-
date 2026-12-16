@@ -10,6 +10,8 @@ import com.transitflow.service.auth.CurrentUserService;
 import com.transitflow.service.auth.PasswordResetService;
 import com.transitflow.service.auth.UserService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -24,6 +26,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final UserService userService;
     private final PasswordResetService passwordResetService;
@@ -88,13 +92,12 @@ public class AuthController {
         }
         try {
             passwordResetService.createResetToken(form.email());
-            redirectAttributes.addFlashAttribute("infoMessage",
-                    "A password reset link has been generated. Please check your console logs.");
-            return "redirect:/login";
         } catch (Exception ex) {
-            bindingResult.rejectValue("email", "error.email", ex.getMessage());
-            return "auth/forgot-password";
+            log.info("Password reset requested for unrecognized email: {}", form.email());
         }
+        redirectAttributes.addFlashAttribute("infoMessage",
+                "If an account with that email exists, a password reset link has been dispatched.");
+        return "redirect:/login";
     }
 
     @GetMapping("/reset-password")

@@ -2,6 +2,7 @@ package com.transitflow.api;
 
 import com.transitflow.domain.model.Bus;
 import com.transitflow.dto.BusForm;
+import com.transitflow.dto.BusResponse;
 import com.transitflow.service.auth.CurrentUserService;
 import com.transitflow.service.transport.BusService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,25 +36,28 @@ public class BusApiController {
 
     @GetMapping
     @Operation(summary = "List all buses in fleet")
-    public ResponseEntity<List<Bus>> listBuses() {
-        return ResponseEntity.ok(busService.listAllBuses());
+    public ResponseEntity<List<BusResponse>> listBuses() {
+        List<BusResponse> responses = busService.listAllBuses().stream()
+                .map(BusResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(responses);
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'TRANSPORT_ADMIN')")
     @Operation(summary = "Register new bus (Admin only)")
-    public ResponseEntity<Bus> createBus(@Valid @RequestBody BusForm form) {
+    public ResponseEntity<BusResponse> createBus(@Valid @RequestBody BusForm form) {
         Long actorId = currentUserService.getRequiredCurrentUserId();
         Bus created = busService.createBus(form, actorId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(BusResponse.fromEntity(created));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'TRANSPORT_ADMIN')")
     @Operation(summary = "Update bus specifications (Admin only)")
-    public ResponseEntity<Bus> updateBus(@PathVariable("id") Long id, @Valid @RequestBody BusForm form) {
+    public ResponseEntity<BusResponse> updateBus(@PathVariable("id") Long id, @Valid @RequestBody BusForm form) {
         Long actorId = currentUserService.getRequiredCurrentUserId();
         Bus updated = busService.updateBus(id, form, actorId);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(BusResponse.fromEntity(updated));
     }
 }

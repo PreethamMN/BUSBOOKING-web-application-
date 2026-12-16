@@ -31,7 +31,7 @@
                     <tr>
                         <th class="ps-3">Trip</th>
                         <th>Route</th>
-                        <th>Departure &rarr; Arrival</th>
+                        <th>Departure → Arrival</th>
                         <th>Bus</th>
                         <th>Status</th>
                         <th class="text-end pe-3">Action</th>
@@ -46,7 +46,7 @@
                         </td>
                         <td>
                             <span class="fw-bold text-primary" th:text="${#temporals.format(trip.departureAt, 'HH:mm')}">08:00</span>
-                            <span class="text-muted">&rarr;</span>
+                            <span class="text-muted">→</span>
                             <span class="text-secondary" th:text="${#temporals.format(trip.arrivalAt, 'HH:mm')}">11:00</span>
                         </td>
                         <td>
@@ -103,7 +103,7 @@
                         <td class="fw-bold" th:text="'#' + ${trip.id}">#102</td>
                         <td>
                             <div class="fw-semibold" th:text="${trip.route.code}">RT-102</div>
-                            <small class="text-muted" th:text="${trip.route.source + ' &rarr; ' + trip.route.destination}">Bangalore &rarr; Mysore</small>
+                            <small class="text-muted" th:text="${trip.route.source + ' → ' + trip.route.destination}">Bangalore → Mysore</small>
                         </td>
                         <td class="text-primary fw-bold" th:text="${#temporals.format(trip.departureAt, 'HH:mm')}">09:00</td>
                         <td>

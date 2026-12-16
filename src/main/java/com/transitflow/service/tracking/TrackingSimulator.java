@@ -41,9 +41,9 @@ public class TrackingSimulator {
     @Scheduled(fixedRate = 30000)
     public void simulateActiveTrips() {
         LocalDateTime now = LocalDateTime.now(clock);
-        List<Trip> activeTrips = tripRepository.findAll().stream()
-                .filter(t -> t.getStatus() == TripStatus.DEPARTED || t.getStatus() == TripStatus.DELAYED)
-                .toList();
+        List<Trip> activeTrips = tripRepository.findByStatusInWithDetails(
+                List.of(TripStatus.DEPARTED, TripStatus.DELAYED)
+        );
 
         if (activeTrips.isEmpty()) {
             return;

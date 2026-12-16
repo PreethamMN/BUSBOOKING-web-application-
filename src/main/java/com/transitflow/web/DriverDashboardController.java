@@ -1,9 +1,13 @@
 package com.transitflow.web;
 
+import com.transitflow.domain.enums.BookingStatus;
 import com.transitflow.domain.enums.TripStatus;
+import com.transitflow.domain.model.Booking;
+import com.transitflow.domain.model.BookingSeat;
 import com.transitflow.domain.model.Trip;
 import com.transitflow.domain.model.User;
 import com.transitflow.exception.AccessDeniedToResourceException;
+import com.transitflow.repository.BookingRepository;
 import com.transitflow.service.auth.CurrentUserService;
 import com.transitflow.service.transport.TripService;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,9 +17,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
- * Controller for driver portal dashboard, assigned trip views, and status advancement.
+ * Controller for driver portal dashboard, assigned trip views, status advancement, and boarding pass verification.
  */
 @Controller
 @RequestMapping("/driver")
@@ -24,10 +30,14 @@ public class DriverDashboardController {
 
     private final CurrentUserService currentUserService;
     private final TripService tripService;
+    private final BookingRepository bookingRepository;
 
-    public DriverDashboardController(CurrentUserService currentUserService, TripService tripService) {
+    public DriverDashboardController(CurrentUserService currentUserService,
+                                     TripService tripService,
+                                     BookingRepository bookingRepository) {
         this.currentUserService = currentUserService;
         this.tripService = tripService;
+        this.bookingRepository = bookingRepository;
     }
 
     @GetMapping("/dashboard")
@@ -77,6 +87,55 @@ public class DriverDashboardController {
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
+        return "redirect:/driver/trips/" + id;
+    }
+
+    @PostMapping("/trips/{id}/verify")
+    public String verifyBoardingPass(@PathVariable("id") Long id,
+                                     @RequestParam("bookingReference") String bookingReference,
+                                     RedirectAttributes redirectAttributes) {
+        User user = currentUserService.getRequiredCurrentUser();
+        Trip trip = tripService.getRequiredTrip(id);
+
+        if (!trip.getDriver().getId().equals(user.getId())) {
+            throw new AccessDeniedToResourceException("You are not assigned to trip ID: " + id);
+        }
+
+        String normalized = bookingReference != null ? bookingReference.trim().toUpperCase() : "";
+        if (normalized.startsWith("TKT-")) {
+            normalized = normalized.substring(4);
+        }
+
+        if (normalized.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Please enter a booking reference or scan QR code.");
+            return "redirect:/driver/trips/" + id;
+        }
+
+        Optional<Booking> bookingOpt = bookingRepository.findByReferenceWithDetails(normalized);
+        if (bookingOpt.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "No booking found for reference: " + normalized);
+            return "redirect:/driver/trips/" + id;
+        }
+
+        Booking booking = bookingOpt.get();
+        if (!booking.getTrip().getId().equals(id)) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Booking " + normalized + " belongs to a different trip (#" + booking.getTrip().getId() + ").");
+            return "redirect:/driver/trips/" + id;
+        }
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Booking " + normalized + " is NOT valid for boarding (Status: " + booking.getStatus() + ").");
+            return "redirect:/driver/trips/" + id;
+        }
+
+        String seats = booking.getBookingSeats().stream()
+                .map(BookingSeat::getSeatNumber)
+                .collect(Collectors.joining(", "));
+
+        redirectAttributes.addFlashAttribute("successMessage",
+                "VERIFIED: " + booking.getPassenger().getFullName() + " (" + normalized + ") — Seats: " + seats);
         return "redirect:/driver/trips/" + id;
     }
 }

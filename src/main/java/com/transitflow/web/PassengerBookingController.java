@@ -55,6 +55,7 @@ public class PassengerBookingController {
     private final BookingService bookingService;
     private final FareService fareService;
     private final com.transitflow.service.cancellation.CancellationService cancellationService;
+    private final com.transitflow.service.transport.RouteService routeService;
     private final CurrentUserService currentUserService;
     private final PassengerRepository passengerRepository;
     private final TrackingService trackingService;
@@ -64,6 +65,7 @@ public class PassengerBookingController {
                                       BookingService bookingService,
                                       FareService fareService,
                                       com.transitflow.service.cancellation.CancellationService cancellationService,
+                                      com.transitflow.service.transport.RouteService routeService,
                                       CurrentUserService currentUserService,
                                       PassengerRepository passengerRepository,
                                       TrackingService trackingService,
@@ -72,6 +74,7 @@ public class PassengerBookingController {
         this.bookingService = bookingService;
         this.fareService = fareService;
         this.cancellationService = cancellationService;
+        this.routeService = routeService;
         this.currentUserService = currentUserService;
         this.passengerRepository = passengerRepository;
         this.trackingService = trackingService;
@@ -205,7 +208,8 @@ public class PassengerBookingController {
         Passenger passenger = getRequiredPassenger();
         Booking booking = bookingService.getRequiredBookingForPassenger(reference, passenger.getId());
         Ticket ticket = bookingService.getTicket(reference);
-        List<BusStop> stops = booking.getTrip().getRoute().getStops();
+        com.transitflow.domain.model.Route route = routeService.getRouteById(booking.getTrip().getRoute().getId());
+        List<BusStop> stops = route.getStops();
 
         byte[] pdfBytes = new TicketPdfBuilder()
                 .booking(booking)

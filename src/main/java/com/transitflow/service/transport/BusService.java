@@ -141,7 +141,8 @@ public class BusService {
 
     @Transactional(readOnly = true)
     public Bus getBusById(Long id) {
-        return busRepository.findById(id)
+        return busRepository.findByIdWithMaintenance(id)
+                .or(() -> busRepository.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Bus not found with ID: " + id));
     }
 

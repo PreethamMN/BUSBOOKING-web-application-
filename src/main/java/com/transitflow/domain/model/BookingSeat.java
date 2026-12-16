@@ -1,5 +1,6 @@
 package com.transitflow.domain.model;
 
+import org.hibernate.Hibernate;
 import com.transitflow.util.Money;
 import jakarta.persistence.*;
 
@@ -58,5 +59,18 @@ public class BookingSeat {
 
     public BigDecimal getFare() {
         return fare;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        BookingSeat that = (BookingSeat) o;
+        return getId() != null && Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Hibernate.getClass(this).hashCode();
     }
 }

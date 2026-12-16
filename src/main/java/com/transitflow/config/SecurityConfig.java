@@ -2,18 +2,20 @@ package com.transitflow.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Spring Security configuration for TransitFlow.
- * Enforces role-based URL protection, custom login success/failure handlers, and CSRF protection.
+ * Enforces a stateless HTTP Basic security chain for REST APIs (preventing session-cookie CSRF)
+ * and a stateful session form-login chain with CSRF protection for Thymeleaf web views.
  */
 @Configuration
 @EnableWebSecurity
@@ -38,10 +40,32 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    @Order(1)
+    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
-            .httpBasic(org.springframework.security.config.Customizer.withDefaults())
+            .securityMatcher("/api/**")
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .httpBasic(Customizer.withDefaults())
+            .userDetailsService(userDetailsService)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/api/auth/**",
+                    "/api/routes",
+                    "/api/trips/**",
+                    "/api/tracking/trips/**"
+                ).permitAll()
+                .requestMatchers("/api/driver/**").hasRole("DRIVER")
+                .anyRequest().authenticated()
+            );
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
+    public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
+        http
             .userDetailsService(userDetailsService)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
@@ -55,19 +79,16 @@ public class SecurityConfig {
                     "/images/**",
                     "/webjars/**",
                     "/error",
+                    "/actuator/health",
                     "/swagger-ui.html",
                     "/swagger-ui/**",
                     "/v3/api-docs/**",
-                    "/api/auth/**",
-                    "/api/routes",
-                    "/api/trips/**",
                     "/search",
                     "/search/**",
-                    "/trips/**",
-                    "/api/tracking/trips/**"
+                    "/trips/**"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasAnyRole("SUPER_ADMIN", "TRANSPORT_ADMIN")
-                .requestMatchers("/driver/**", "/api/driver/**").hasRole("DRIVER")
+                .requestMatchers("/driver/**").hasRole("DRIVER")
                 .requestMatchers("/passenger/**").hasRole("PASSENGER")
                 .anyRequest().authenticated()
             )

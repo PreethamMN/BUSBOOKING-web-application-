@@ -1,6 +1,8 @@
 package com.transitflow.service.report;
 
 import com.transitflow.domain.model.AuditLog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -14,6 +16,8 @@ public interface AuditService {
     List<AuditLog> listAll();
 
     List<AuditLog> listFiltered(Long actorUserId, String entityType, java.time.LocalDate startDate, java.time.LocalDate endDate);
+
+    Page<AuditLog> listFilteredPaged(Long actorUserId, String entityType, java.time.LocalDate startDate, java.time.LocalDate endDate, Pageable pageable);
 
     List<AuditLog> findByEntity(String entityType, Long entityId);
 }

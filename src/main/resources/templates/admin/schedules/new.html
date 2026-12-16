@@ -30,7 +30,7 @@
                     <label for="routeId" class="form-label fw-semibold">Route</label>
                     <select id="routeId" th:field="*{routeId}" class="form-select" th:errorclass="is-invalid">
                         <option value="">-- Select Route --</option>
-                        <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.code + ' (' + r.source + ' &rarr; ' + r.destination + ', ' + r.distanceKm + ' km)'}"></option>
+                        <option th:each="r : ${routes}" th:value="${r.id}" th:text="${r.code + ' (' + r.source + ' → ' + r.destination + ', ' + r.distanceKm + ' km)'}"></option>
                     </select>
                     <div class="invalid-feedback" th:errors="*{routeId}"></div>
                 </div>

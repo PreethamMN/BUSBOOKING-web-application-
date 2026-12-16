@@ -115,4 +115,48 @@ class SearchServiceTest {
         assertThat(resMorning).hasSize(1);
         assertThat(resMorning.getFirst().departureAt().toLocalTime()).isEqualTo(LocalTime.of(8, 0));
     }
+
+    @Test
+    @DisplayName("Search resolves city aliases, partial names, and ordered intermediate stops")
+    void search_supportsAliasesAndIntermediateStops() {
+        Route route = new Route("BLR-MYS-01", "Bengaluru", "Mysuru", new BigDecimal("150.00"), 180);
+        route.addStop(new com.transitflow.domain.model.BusStop("Bengaluru Majestic", 1, BigDecimal.ZERO, 0, 12.97, 77.59));
+        route.addStop(new com.transitflow.domain.model.BusStop("Mandya Junction", 2, new BigDecimal("98.00"), 110, 12.52, 76.89));
+        route.addStop(new com.transitflow.domain.model.BusStop("Mysuru Suburb Terminal", 3, new BigDecimal("150.00"), 180, 12.29, 76.63));
+
+        Bus busAc = new Bus("KA-01-AC-9", BusCategory.AC, 40, 4, "WiFi");
+        Driver driver = new Driver("Ramesh", "ramesh@transitflow.dev", "hash", "9876543210", "DL-1", LocalDate.now().plusYears(1));
+        LocalDateTime dep = LocalDateTime.of(searchDate, LocalTime.of(9, 0));
+        Trip trip = new Trip(null, route, busAc, driver, searchDate, dep, dep.plusMinutes(180));
+
+        when(tripRepository.findSearchCandidateTrips(anyString(), anyString(), eq(searchDate), any(LocalDateTime.class)))
+                .thenReturn(Collections.emptyList());
+        when(tripRepository.findBookableTripsOnDateWithStops(eq(searchDate), any(LocalDateTime.class)))
+                .thenReturn(List.of(trip));
+        when(tripSeatRepository.countAvailableSeatsForTrips(anyCollection(), any(LocalDateTime.class)))
+                .thenReturn(List.<Object[]>of(new Object[]{trip.getId(), 30L}));
+        when(fareService.quote(eq(trip), eq(1)))
+                .thenReturn(new FareBreakdown(Collections.emptyList(), Money.of("280.00"), 1, Money.of("280.00")));
+
+        // Alias: Bangalore -> Mysore matches Bengaluru -> Mysuru
+        List<TripSearchResult> aliasMatch = searchService.search(
+                new BusSearchRequest("Bangalore", "Mysore", searchDate, null, null, null));
+        assertThat(aliasMatch).hasSize(1);
+        assertThat(aliasMatch.getFirst().routeCode()).isEqualTo("BLR-MYS-01");
+
+        // Intermediate stop: Bangalore -> Mandya
+        List<TripSearchResult> stopMatch = searchService.search(
+                new BusSearchRequest("Bangalore", "Mandya", searchDate, null, null, null));
+        assertThat(stopMatch).hasSize(1);
+
+        // Reverse order (Mysore -> Mandya on Bengaluru->Mysuru) must NOT match
+        List<TripSearchResult> reverseOrder = searchService.search(
+                new BusSearchRequest("Mysore", "Mandya", searchDate, null, null, null));
+        assertThat(reverseOrder).isEmpty();
+
+        // Same city alias (Bangalore -> Bengaluru) must NOT match
+        List<TripSearchResult> sameCity = searchService.search(
+                new BusSearchRequest("Bangalore", "Bengaluru", searchDate, null, null, null));
+        assertThat(sameCity).isEmpty();
+    }
 }

@@ -1,5 +1,7 @@
 package com.transitflow.domain.model;
 
+import java.util.Objects;
+import org.hibernate.Hibernate;
 import com.transitflow.domain.enums.BusCategory;
 import com.transitflow.domain.enums.BusStatus;
 import jakarta.persistence.CascadeType;
@@ -155,5 +157,18 @@ public class Bus {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        Bus that = (Bus) o;
+        return getId() != null && Objects.equals(getId(), that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Hibernate.getClass(this).hashCode();
     }
 }

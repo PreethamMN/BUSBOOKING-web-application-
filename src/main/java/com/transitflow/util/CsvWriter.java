@@ -51,6 +51,16 @@ public final class CsvWriter {
             return "";
         }
 
+        // CSV Formula injection protection: neutralize formula triggers (=, +, -, @) while preserving pure numbers
+        if (!value.isEmpty()) {
+            char first = value.charAt(0);
+            boolean isFormulaTrigger = first == '=' || first == '@' || first == '+'
+                    || (first == '-' && !value.matches("^-\\d+(\\.\\d+)?$"));
+            if (isFormulaTrigger) {
+                value = "\t" + value;
+            }
+        }
+
         boolean containsSpecialChar = value.contains(",") || value.contains("\"")
                 || value.contains("\n") || value.contains("\r");
 

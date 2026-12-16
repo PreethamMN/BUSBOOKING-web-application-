@@ -62,6 +62,31 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                               @Param("tripDate") java.time.LocalDate tripDate,
                                               @Param("reference") String reference);
 
+    @Query("SELECT b.id FROM Booking b " +
+           "JOIN b.trip t " +
+           "JOIN t.route r " +
+           "WHERE (:status IS NULL OR b.status = :status) " +
+           "AND (:routeId IS NULL OR r.id = :routeId) " +
+           "AND (:tripDate IS NULL OR t.tripDate = :tripDate) " +
+           "AND (:reference IS NULL OR LOWER(b.reference) LIKE LOWER(CONCAT('%', :reference, '%'))) " +
+           "ORDER BY b.createdAt DESC")
+    org.springframework.data.domain.Page<Long> findAdminBookingIdsPaged(
+            @Param("status") BookingStatus status,
+            @Param("routeId") Long routeId,
+            @Param("tripDate") java.time.LocalDate tripDate,
+            @Param("reference") String reference,
+            org.springframework.data.domain.Pageable pageable);
+
+    @Query("SELECT DISTINCT b FROM Booking b " +
+           "JOIN FETCH b.passenger p " +
+           "JOIN FETCH b.trip t " +
+           "JOIN FETCH t.route r " +
+           "JOIN FETCH t.bus bus " +
+           "LEFT JOIN FETCH b.bookingSeats bs " +
+           "WHERE b.id IN :ids " +
+           "ORDER BY b.createdAt DESC")
+    List<Booking> findAllByIdInWithDetails(@Param("ids") List<Long> ids);
+
     List<Booking> findByStatusAndHoldExpiresAtBefore(BookingStatus status, LocalDateTime now);
 
     @Query("SELECT DISTINCT b FROM Booking b " +
